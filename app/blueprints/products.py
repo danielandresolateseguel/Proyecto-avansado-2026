@@ -2,6 +2,8 @@ import os
 import json
 import io
 import re
+import base64
+import requests
 from datetime import datetime
 from werkzeug.utils import secure_filename
 from flask import Blueprint, request, jsonify, session, current_app, send_file
@@ -1115,114 +1117,183 @@ def delete_file():
     else:
         return jsonify({'error': 'archivo no encontrado'}), 404
 
-@bp.route('/products_import_preview', methods=['POST'])
-def products_import_preview():
-    if not is_authed():
-        return jsonify({'error': 'no autorizado'}), 401
-    if not check_csrf():
-        return jsonify({'error': 'csrf inválido'}), 403
-    tenant_slug = request.args.get('tenant_slug') or request.form.get('tenant_slug') or request.args.get('slug') or 'gastronomia-local1'
-    if not _session_tenant_matches(tenant_slug):
-        return jsonify({'error': 'acceso denegado al tenant'}), 403
-    if 'file' not in request.files:
-        return jsonify({'error': 'archivo requerido'}), 400
-    f = request.files['file']
-    filename = str(getattr(f, 'filename', '') or '')
-    if not filename.lower().endswith('.xlsx'):
-        return jsonify({'error': 'solo se permite .xlsx'}), 400
+# ============================================================================
+# Importación de carta con IA (foto / PDF) usando Google Gemini (visión)
+# ============================================================================
+_AI_MIME_BY_EXT = {
+    'jpg': 'image/jpeg',
+    'jpeg': 'image/jpeg',
+    'png': 'image/png',
+    'webp': 'image/webp',
+    'heic': 'image/heic',
+    'heif': 'image/heif',
+    'pdf': 'application/pdf',
+}
+
+_AI_MAX_BYTES = 18 * 1024 * 1024  # límite práctico para inline_data de Gemini
+
+_AI_MENU_PROMPT = (
+    'Sos un asistente experto en transcribir cartas de restaurantes, bares y locales '
+    'gastronómicos a partir de una foto o un PDF. '
+    'Analizá con cuidado TODA la imagen/documento y devolvé EXCLUSIVAMENTE un objeto JSON '
+    'con la clave "productos", que es un array. Cada producto debe tener:\n'
+    '- "nombre": string, obligatorio, el nombre del plato/bebida tal como figura.\n'
+    '- "precio": number, solo el valor numérico sin símbolo de moneda ni separador de miles '
+    '(ej: 12500). Si no hay precio visible, omití este campo.\n'
+    '- "descripcion": string con ingredientes o aclaraciones; vacío si no hay.\n'
+    '- "categoria": string con el nombre de la sección de la carta donde aparece el producto '
+    '(ej: "Pizzas", "Bebidas", "Postres"); vacío si no se distingue.\n'
+    'Reglas: transcribí TODOS los productos que veas; no inventes ni omitas productos; '
+    'no traduzcas los nombres; corregí errores obvios de OCR; si un mismo ítem tiene dos precios '
+    '(ej: chica/grande) usá el mayor y aclaralo en la descripción.'
+)
+
+_AI_MENU_SCHEMA = {
+    'type': 'object',
+    'properties': {
+        'productos': {
+            'type': 'array',
+            'items': {
+                'type': 'object',
+                'properties': {
+                    'nombre': {'type': 'string'},
+                    'precio': {'type': 'number'},
+                    'descripcion': {'type': 'string'},
+                    'categoria': {'type': 'string'},
+                },
+                'required': ['nombre'],
+            },
+        },
+    },
+    'required': ['productos'],
+}
+
+def _ai_mime_from_filename(filename):
+    name = str(filename or '').strip().lower()
+    ext = name.rsplit('.', 1)[-1] if '.' in name else ''
+    return _AI_MIME_BY_EXT.get(ext, '')
+
+def _ai_extract_menu_items(raw_bytes, mime_type):
+    api_key = (os.getenv('GEMINI_API_KEY') or os.getenv('GOOGLE_API_KEY') or '').strip()
+    if not api_key:
+        raise RuntimeError('IA no configurada: falta la variable GEMINI_API_KEY en el servidor')
+    model = (os.getenv('GEMINI_MODEL') or 'gemini-3.5-flash-lite').strip() or 'gemini-3.5-flash-lite'
+    b64 = base64.b64encode(raw_bytes).decode('ascii')
+    payload = {
+        'contents': [{
+            'role': 'user',
+            'parts': [
+                {'text': _AI_MENU_PROMPT},
+                {'inline_data': {'mime_type': mime_type, 'data': b64}},
+            ],
+        }],
+        'generationConfig': {
+            'temperature': 0,
+            'responseMimeType': 'application/json',
+            'responseSchema': _AI_MENU_SCHEMA,
+        },
+    }
+    url = f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent'
     try:
-        raw = f.read()
-        sheets = read_xlsx_sheets(raw)
+        resp = requests.post(url, params={'key': api_key}, json=payload, timeout=120)
     except Exception as e:
-        return jsonify({'error': str(e)}), 400
-    sheet_key = _find_sheet_by_name(sheets, ['Productos', 'products', 'productos'])
-    if not sheet_key:
-        return jsonify({'error': 'no se encontró la hoja "Productos"'}), 400
-    products_rows = _rows_to_dicts(sheets.get(sheet_key) or [])
-    assigned_ids_map = None
+        raise RuntimeError(f'No se pudo contactar a la IA: {e}')
+    if resp.status_code != 200:
+        detail = ''
+        try:
+            detail = ((resp.json() or {}).get('error') or {}).get('message') or ''
+        except Exception:
+            detail = (resp.text or '')[:300]
+        raise RuntimeError(f'IA error {resp.status_code}: {detail or "sin detalle"}')
+    data = resp.json() or {}
+    text = ''
     try:
-        assigned_raw = request.form.get('assigned_ids_json')
-        if assigned_raw:
-            assigned_ids_map = json.loads(assigned_raw) if isinstance(assigned_raw, str) else None
+        candidates = data.get('candidates') or []
+        parts = ((candidates[0].get('content') or {}).get('parts')) or []
+        text = ''.join(str(p.get('text') or '') for p in parts)
     except Exception:
-        assigned_ids_map = None
-    plan = _build_import_plan(tenant_slug, products_rows, assigned_ids_map)
+        text = ''
+    if not text.strip():
+        raise RuntimeError('La IA no devolvió contenido legible para esta carta')
+    parsed = _safe_json_loads(text, {})
+    if not isinstance(parsed, dict):
+        raise RuntimeError('La IA devolvió un formato inesperado')
+    raw_items = parsed.get('productos')
+    if not isinstance(raw_items, list):
+        raise RuntimeError('No se detectaron productos en la carta')
+    items = []
+    for it in raw_items:
+        if not isinstance(it, dict):
+            continue
+        name = _safe_str(it.get('nombre'))
+        if not name:
+            continue
+        precio = it.get('precio')
+        if isinstance(precio, bool):
+            precio = None
+        elif isinstance(precio, str):
+            precio = _parse_int(precio)
+        elif isinstance(precio, float):
+            precio = int(round(precio)) if precio == precio else None
+        elif not isinstance(precio, int):
+            precio = None
+        items.append({
+            'nombre': name,
+            'precio': precio,
+            'descripcion': _safe_str(it.get('descripcion')),
+            'categoria': _safe_str(it.get('categoria')),
+        })
+    return items
+
+def _ai_items_to_rows(items):
+    rows = []
+    for idx, it in enumerate(items or [], start=1):
+        rows.append({
+            '__row_index': idx,
+            'nombre': _safe_str(it.get('nombre')),
+            'precio': it.get('precio'),
+            'descripcion': _safe_str(it.get('descripcion')),
+            'food_categories': _safe_str(it.get('categoria')),
+        })
+    return rows
+
+def _ai_new_categories(tenant_slug, plan):
     cfg = get_cached_tenant_config(tenant_slug) or {}
     existing_cats = cfg.get('main_menu_categories') or []
     existing_ids = set()
     for c in (existing_cats or []):
         if isinstance(c, dict) and c.get('id'):
             existing_ids.add(str(c.get('id')).strip())
-    new_cats = [c for c in plan.get('categories_detected') or [] if c.get('id') and c.get('id') not in existing_ids]
-    return jsonify({
-        'ok': True,
-        'tenant_slug': tenant_slug,
-        'sheet': sheet_key,
-        'products': {
-            'to_create': plan['products_to_create'],
-            'to_update': plan['products_to_update'],
-            'errors': plan['errors_count'],
-            'total_rows': len(plan['actions'])
-        },
-        'categories': {
-            'detected': len(plan.get('categories_detected') or []),
-            'to_create': len(new_cats)
-        },
-        'assigned_ids': plan.get('assigned_ids') or {},
-        'actions': plan.get('actions') or [],
-        'new_categories': new_cats[:200]
-    })
+    return [c for c in (plan.get('categories_detected') or []) if c.get('id') and c.get('id') not in existing_ids]
 
-@bp.route('/products_import_apply', methods=['POST'])
-def products_import_apply():
-    if not is_authed():
-        return jsonify({'error': 'no autorizado'}), 401
-    if not check_csrf():
-        return jsonify({'error': 'csrf inválido'}), 403
-    tenant_slug = request.args.get('tenant_slug') or request.form.get('tenant_slug') or request.args.get('slug') or 'gastronomia-local1'
-    if not _session_tenant_matches(tenant_slug):
-        return jsonify({'error': 'acceso denegado al tenant'}), 403
-    if 'file' not in request.files:
-        return jsonify({'error': 'archivo requerido'}), 400
-    f = request.files['file']
-    filename = str(getattr(f, 'filename', '') or '')
-    if not filename.lower().endswith('.xlsx'):
-        return jsonify({'error': 'solo se permite .xlsx'}), 400
-    assigned_ids_map = None
-    try:
-        assigned_raw = request.form.get('assigned_ids_json')
-        if assigned_raw:
-            assigned_ids_map = json.loads(assigned_raw) if isinstance(assigned_raw, str) else None
-    except Exception:
-        assigned_ids_map = None
-    try:
-        raw = f.read()
-        sheets = read_xlsx_sheets(raw)
-    except Exception as e:
-        return jsonify({'error': str(e)}), 400
-    sheet_key = _find_sheet_by_name(sheets, ['Productos', 'products', 'productos'])
-    if not sheet_key:
-        return jsonify({'error': 'no se encontró la hoja "Productos"'}), 400
-    products_rows = _rows_to_dicts(sheets.get(sheet_key) or [])
-    plan = _build_import_plan(tenant_slug, products_rows, assigned_ids_map)
-    if plan.get('errors_count'):
-        return jsonify({'error': 'hay errores en el archivo', 'actions': plan.get('actions') or []}), 400
-    categories_merge = _merge_main_menu_categories(tenant_slug, plan.get('categories_detected') or [])
+def _existing_category_ids(tenant_slug):
+    cfg = get_cached_tenant_config(tenant_slug) or {}
+    out = []
+    for c in (cfg.get('main_menu_categories') or []):
+        if isinstance(c, dict) and c.get('id'):
+            out.append(str(c.get('id')).strip())
+    return out
+
+def _apply_import_actions(tenant_slug, products_rows, plan):
+    """Aplica un plan de importación (crear/actualizar) sobre la tabla products.
+    Devuelve {'created': n, 'updated': n}. Lanza excepción si falla (con rollback)."""
     conn = get_db()
     cur = conn.cursor()
     created = 0
     updated = 0
+    rows_by_index = {}
+    for r in (products_rows or []):
+        try:
+            rows_by_index[int(r.get('__row_index') or 0)] = r
+        except Exception:
+            continue
     try:
         for act in (plan.get('actions') or []):
             if act.get('action') not in ('create', 'update'):
                 continue
             pid = str(act.get('id') or '').strip()
             row_num = int(act.get('row') or 0) or 0
-            src = None
-            for r in products_rows:
-                if int(r.get('__row_index') or 0) == row_num:
-                    src = r
-                    break
+            src = rows_by_index.get(row_num)
             if not src:
                 continue
             name_val = src.get('nombre') if 'nombre' in src else src.get('name')
@@ -1324,17 +1395,225 @@ def products_import_apply():
                     _resequence_scope(cur, tenant_slug, pid, scope_key, desired_position)
                 updated += 1
         conn.commit()
-    except Exception as e:
+    except Exception:
         try:
             conn.rollback()
         except Exception:
             pass
+        raise
+    return {'created': created, 'updated': updated}
+
+@bp.route('/products_import_preview', methods=['POST'])
+def products_import_preview():
+    if not is_authed():
+        return jsonify({'error': 'no autorizado'}), 401
+    if not check_csrf():
+        return jsonify({'error': 'csrf inválido'}), 403
+    tenant_slug = request.args.get('tenant_slug') or request.form.get('tenant_slug') or request.args.get('slug') or 'gastronomia-local1'
+    if not _session_tenant_matches(tenant_slug):
+        return jsonify({'error': 'acceso denegado al tenant'}), 403
+    if 'file' not in request.files:
+        return jsonify({'error': 'archivo requerido'}), 400
+    f = request.files['file']
+    filename = str(getattr(f, 'filename', '') or '')
+    if not filename.lower().endswith('.xlsx'):
+        return jsonify({'error': 'solo se permite .xlsx'}), 400
+    try:
+        raw = f.read()
+        sheets = read_xlsx_sheets(raw)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 400
+    sheet_key = _find_sheet_by_name(sheets, ['Productos', 'products', 'productos'])
+    if not sheet_key:
+        return jsonify({'error': 'no se encontró la hoja "Productos"'}), 400
+    products_rows = _rows_to_dicts(sheets.get(sheet_key) or [])
+    assigned_ids_map = None
+    try:
+        assigned_raw = request.form.get('assigned_ids_json')
+        if assigned_raw:
+            assigned_ids_map = json.loads(assigned_raw) if isinstance(assigned_raw, str) else None
+    except Exception:
+        assigned_ids_map = None
+    plan = _build_import_plan(tenant_slug, products_rows, assigned_ids_map)
+    cfg = get_cached_tenant_config(tenant_slug) or {}
+    existing_cats = cfg.get('main_menu_categories') or []
+    existing_ids = set()
+    for c in (existing_cats or []):
+        if isinstance(c, dict) and c.get('id'):
+            existing_ids.add(str(c.get('id')).strip())
+    new_cats = [c for c in plan.get('categories_detected') or [] if c.get('id') and c.get('id') not in existing_ids]
+    return jsonify({
+        'ok': True,
+        'tenant_slug': tenant_slug,
+        'sheet': sheet_key,
+        'products': {
+            'to_create': plan['products_to_create'],
+            'to_update': plan['products_to_update'],
+            'errors': plan['errors_count'],
+            'total_rows': len(plan['actions'])
+        },
+        'categories': {
+            'detected': len(plan.get('categories_detected') or []),
+            'to_create': len(new_cats)
+        },
+        'assigned_ids': plan.get('assigned_ids') or {},
+        'actions': plan.get('actions') or [],
+        'new_categories': new_cats[:200]
+    })
+
+@bp.route('/products_import_apply', methods=['POST'])
+def products_import_apply():
+    if not is_authed():
+        return jsonify({'error': 'no autorizado'}), 401
+    if not check_csrf():
+        return jsonify({'error': 'csrf inválido'}), 403
+    tenant_slug = request.args.get('tenant_slug') or request.form.get('tenant_slug') or request.args.get('slug') or 'gastronomia-local1'
+    if not _session_tenant_matches(tenant_slug):
+        return jsonify({'error': 'acceso denegado al tenant'}), 403
+    if 'file' not in request.files:
+        return jsonify({'error': 'archivo requerido'}), 400
+    f = request.files['file']
+    filename = str(getattr(f, 'filename', '') or '')
+    if not filename.lower().endswith('.xlsx'):
+        return jsonify({'error': 'solo se permite .xlsx'}), 400
+    assigned_ids_map = None
+    try:
+        assigned_raw = request.form.get('assigned_ids_json')
+        if assigned_raw:
+            assigned_ids_map = json.loads(assigned_raw) if isinstance(assigned_raw, str) else None
+    except Exception:
+        assigned_ids_map = None
+    try:
+        raw = f.read()
+        sheets = read_xlsx_sheets(raw)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 400
+    sheet_key = _find_sheet_by_name(sheets, ['Productos', 'products', 'productos'])
+    if not sheet_key:
+        return jsonify({'error': 'no se encontró la hoja "Productos"'}), 400
+    products_rows = _rows_to_dicts(sheets.get(sheet_key) or [])
+    plan = _build_import_plan(tenant_slug, products_rows, assigned_ids_map)
+    if plan.get('errors_count'):
+        return jsonify({'error': 'hay errores en el archivo', 'actions': plan.get('actions') or []}), 400
+    categories_merge = _merge_main_menu_categories(tenant_slug, plan.get('categories_detected') or [])
+    try:
+        result = _apply_import_actions(tenant_slug, products_rows, plan)
+    except Exception as e:
         return jsonify({'error': str(e)}), 500
     return jsonify({
         'ok': True,
         'tenant_slug': tenant_slug,
         'categories': categories_merge,
-        'products': {'created': created, 'updated': updated}
+        'products': result
+    })
+
+@bp.route('/products_import_ai_preview', methods=['POST'])
+def products_import_ai_preview():
+    if not is_authed():
+        return jsonify({'error': 'no autorizado'}), 401
+    if not check_csrf():
+        return jsonify({'error': 'csrf inválido'}), 403
+    tenant_slug = request.args.get('tenant_slug') or request.form.get('tenant_slug') or request.args.get('slug') or 'gastronomia-local1'
+    if not _session_tenant_matches(tenant_slug):
+        return jsonify({'error': 'acceso denegado al tenant'}), 403
+    if 'file' not in request.files:
+        return jsonify({'error': 'archivo requerido'}), 400
+    f = request.files['file']
+    filename = str(getattr(f, 'filename', '') or '')
+    mime_type = _ai_mime_from_filename(filename)
+    if not mime_type:
+        return jsonify({'error': 'formato no soportado (usá imagen jpg/png/webp o PDF)'}), 400
+    try:
+        raw = f.read()
+    except Exception:
+        return jsonify({'error': 'no se pudo leer el archivo'}), 400
+    if not raw:
+        return jsonify({'error': 'archivo vacío'}), 400
+    if len(raw) > _AI_MAX_BYTES:
+        return jsonify({'error': 'archivo demasiado grande (máx 18 MB)'}), 400
+    try:
+        items = _ai_extract_menu_items(raw, mime_type)
+    except RuntimeError as e:
+        return jsonify({'error': str(e)}), 502
+    except Exception as e:
+        return jsonify({'error': f'error al procesar con IA: {e}'}), 500
+    if not items:
+        return jsonify({'error': 'no se detectaron productos en la carta'}), 400
+    rows = _ai_items_to_rows(items)
+    plan = _build_import_plan(tenant_slug, rows)
+    actions_by_row = {}
+    for a in (plan.get('actions') or []):
+        try:
+            actions_by_row[int(a.get('row') or 0)] = a
+        except Exception:
+            continue
+    out_items = []
+    for idx, it in enumerate(items, start=1):
+        a = actions_by_row.get(idx) or {}
+        out_items.append({
+            'row': idx,
+            'nombre': it.get('nombre') or '',
+            'precio': it.get('precio'),
+            'descripcion': it.get('descripcion') or '',
+            'categoria': it.get('categoria') or '',
+            'action': a.get('action') or ('error' if a.get('errors') else 'create'),
+            'errors': a.get('errors') or [],
+            'id': a.get('id') or '',
+        })
+    return jsonify({
+        'ok': True,
+        'tenant_slug': tenant_slug,
+        'total': len(out_items),
+        'with_errors': plan.get('errors_count') or 0,
+        'items': out_items,
+        'new_categories': _ai_new_categories(tenant_slug, plan)[:200],
+        'existing_categories': _existing_category_ids(tenant_slug),
+    })
+
+@bp.route('/products_import_ai_apply', methods=['POST'])
+def products_import_ai_apply():
+    if not is_authed():
+        return jsonify({'error': 'no autorizado'}), 401
+    if not check_csrf():
+        return jsonify({'error': 'csrf inválido'}), 403
+    tenant_slug = request.args.get('tenant_slug') or request.args.get('slug') or 'gastronomia-local1'
+    data = request.get_json(silent=True) or {}
+    if data.get('tenant_slug'):
+        tenant_slug = data.get('tenant_slug')
+    if not _session_tenant_matches(tenant_slug):
+        return jsonify({'error': 'acceso denegado al tenant'}), 403
+    raw_items = data.get('items')
+    if not isinstance(raw_items, list) or not raw_items:
+        return jsonify({'error': 'no hay productos para crear'}), 400
+    items = []
+    for it in raw_items:
+        if not isinstance(it, dict):
+            continue
+        name = _safe_str(it.get('nombre') or it.get('name'))
+        if not name:
+            continue
+        items.append({
+            'nombre': name,
+            'precio': it.get('precio'),
+            'descripcion': _safe_str(it.get('descripcion') or it.get('details')),
+            'categoria': _safe_str(it.get('categoria') or it.get('food_categories')),
+        })
+    if not items:
+        return jsonify({'error': 'no hay productos válidos para crear'}), 400
+    rows = _ai_items_to_rows(items)
+    plan = _build_import_plan(tenant_slug, rows)
+    if plan.get('errors_count'):
+        return jsonify({'error': 'hay productos con errores (revisá nombre y precio)', 'actions': plan.get('actions') or []}), 400
+    categories_merge = _merge_main_menu_categories(tenant_slug, plan.get('categories_detected') or [])
+    try:
+        result = _apply_import_actions(tenant_slug, rows, plan)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    return jsonify({
+        'ok': True,
+        'tenant_slug': tenant_slug,
+        'categories': categories_merge,
+        'products': result
     })
 
 @bp.route('/products_import_template', methods=['GET'])

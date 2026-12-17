@@ -4740,6 +4740,7 @@
             </select>
           </label>
           <button id="inv-import-xlsx-btn" style="background-color:#2196F3; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">Importar Excel</button>
+          <button id="inv-import-ai-btn" title="Transcribir la carta desde una foto o PDF usando IA y revisar antes de crear" style="background-color:#7c3aed; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">Importar carta (IA)</button>
           <button id="inv-download-xlsx-template" style="background-color:#607d8b; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">Descargar plantilla</button>
           <button id="inv-export-inventory-xlsx" style="background-color:#455a64; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">Exportar inventario</button>
           <div style="display:flex; align-items:center; gap:6px; padding-left:6px; border-left:1px solid #e2e8f0; margin-left:4px;">
@@ -4749,6 +4750,7 @@
             <input type="file" id="costs-import-file" accept=".xlsx" style="display:none;">
           </div>
           <input type="file" id="inv-import-xlsx-file" accept=".xlsx" style="display:none;">
+          <input type="file" id="inv-import-ai-file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif,.pdf" style="display:none;">
           <span id="inv-hint" class="small">Editar stock requiere login</span>
         </div>
         <button id="close-inventory-box" class="mobile-close-btn" style="background-color:#f44336; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">Cerrar lista</button>
@@ -28577,6 +28579,42 @@
   </div>
 </div>
 
+<div id="ai-menu-modal" class="kds-modal" aria-hidden="true" role="dialog" aria-modal="true">
+  <div class="kds-modal-overlay" data-ai-close></div>
+  <div class="kds-modal-content" style="max-width:1120px; width:96vw; padding:0;">
+    <div class="kds-modal-header" style="display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid #e5e7eb;">
+      <h2 style="margin:0; font-size:16px; font-weight:900; color:#0f172a;">Revisar carta importada con IA</h2>
+      <button type="button" class="ai-modal-close" aria-label="Cerrar" style="cursor:pointer; font-size:22px; line-height:1; width:38px; height:38px; border-radius:10px; border:1px solid #e5e7eb; background:#fff; color:#111;">×</button>
+    </div>
+    <div class="kds-modal-body" style="padding:14px 16px;">
+      <div id="ai-menu-status" style="font-size:13px; font-weight:700; color:#334155; margin-bottom:6px;"></div>
+      <div id="ai-menu-summary" style="font-size:13px; color:#475569; margin-bottom:10px;"></div>
+      <div style="overflow:auto; max-height:56vh; border:1px solid #e5e7eb; border-radius:10px;">
+        <table id="ai-menu-table" style="width:100%; border-collapse:collapse; font-size:13px;">
+          <thead>
+            <tr style="background:#f1f5f9; text-align:left;">
+              <th style="padding:8px; width:48px;">Crear</th>
+              <th style="padding:8px;">Nombre</th>
+              <th style="padding:8px; width:110px;">Precio</th>
+              <th style="padding:8px;">Descripción</th>
+              <th style="padding:8px; width:170px;">Categoría</th>
+              <th style="padding:8px; width:170px;">Estado</th>
+              <th style="padding:8px; width:52px;"></th>
+            </tr>
+          </thead>
+          <tbody id="ai-menu-tbody"></tbody>
+        </table>
+      </div>
+      <datalist id="ai-menu-cat-list"></datalist>
+      <div style="font-size:12px; color:#64748b; margin-top:8px;">Los productos se crean activos y quedan visibles en la carta online. Un producto no se puede eliminar (solo desactivar), por eso conviene revisar acá antes de crear.</div>
+    </div>
+    <div class="kds-modal-footer" style="display:flex; justify-content:flex-end; gap:10px; padding:12px 16px; border-top:1px solid #e5e7eb;">
+      <button type="button" class="ai-modal-cancel" style="height:38px; padding:0 16px; border-radius:10px; border:1px solid #e5e7eb; background:#fff; color:#111; cursor:pointer; font-weight:700;">Cancelar</button>
+      <button id="ai-menu-apply" type="button" disabled style="height:38px; padding:0 16px; border-radius:10px; border:none; background:#16a34a; color:#fff; cursor:pointer; font-weight:800;">Crear productos</button>
+    </div>
+  </div>
+</div>
+
 <script>
 window.EditOrder = {
     currentOrder: null,
@@ -30151,6 +30189,353 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
   }
+
+  // ===== Importación de carta con IA (foto/PDF) =====
+  const invImportAiBtn = document.getElementById('inv-import-ai-btn');
+  const invImportAiFile = document.getElementById('inv-import-ai-file');
+  const AI_TEXT = (v) => String(v == null ? '' : v);
+  let aiMenuItems = [];
+  let aiModalBound = false;
+
+  function aiEls() {
+    return {
+      modal: document.getElementById('ai-menu-modal'),
+      tbody: document.getElementById('ai-menu-tbody'),
+      status: document.getElementById('ai-menu-status'),
+      summary: document.getElementById('ai-menu-summary'),
+      catList: document.getElementById('ai-menu-cat-list'),
+      apply: document.getElementById('ai-menu-apply')
+    };
+  }
+
+  function aiComputeErrors(item) {
+    const errs = [];
+    if (!AI_TEXT(item.nombre).trim()) errs.push('nombre requerido');
+    const p = AI_TEXT(item.precio).trim();
+    if (!p) errs.push('precio requerido');
+    else if (!/^\d+$/.test(p)) errs.push('precio inválido');
+    return errs;
+  }
+
+  function closeAiMenuModal() {
+    const m = aiEls().modal;
+    if (!m) return;
+    m.classList.remove('active');
+    m.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = 'auto';
+  }
+
+  function openAiMenuModal() {
+    const els = aiEls();
+    if (!els.modal) return;
+    els.modal.classList.add('active');
+    els.modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    try { els.modal.style.setProperty('z-index', '999999', 'important'); } catch (_) {}
+    if (!aiModalBound) {
+      aiModalBound = true;
+      els.modal.querySelectorAll('.ai-modal-close, .ai-modal-cancel, .kds-modal-overlay').forEach(el => {
+        el.addEventListener('click', closeAiMenuModal);
+      });
+      if (els.apply) els.apply.addEventListener('click', aiApplyItems);
+    }
+  }
+  try { window.closeAiMenuModal = closeAiMenuModal; } catch (_) {}
+
+  function aiRefreshSummary() {
+    const els = aiEls();
+    const total = aiMenuItems.length;
+    const marked = aiMenuItems.filter(it => it.create && !(it.errors && it.errors.length)).length;
+    const errs = aiMenuItems.filter(it => (it.errors && it.errors.length)).length;
+    if (els.summary) {
+      els.summary.textContent = `Detectados: ${total} · Marcados para crear: ${marked}` + (errs ? ` · Con errores: ${errs}` : '');
+    }
+    if (els.apply) els.apply.disabled = marked === 0;
+  }
+
+  function aiStyleInput(inp) {
+    inp.style.width = '100%';
+    inp.style.boxSizing = 'border-box';
+    inp.style.padding = '6px 8px';
+    inp.style.border = '1px solid #e5e7eb';
+    inp.style.borderRadius = '8px';
+    inp.style.fontSize = '13px';
+  }
+
+  function renderAiMenuRows() {
+    const els = aiEls();
+    if (!els.tbody) return;
+    els.tbody.innerHTML = '';
+    aiMenuItems.forEach((item) => {
+      const tr = document.createElement('tr');
+      tr.style.borderTop = '1px solid #e5e7eb';
+
+      const tdCheck = document.createElement('td');
+      tdCheck.style.padding = '6px 8px';
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      tdCheck.appendChild(chk);
+      tr.appendChild(tdCheck);
+
+      const tdName = document.createElement('td');
+      tdName.style.padding = '6px 8px';
+      const inName = document.createElement('input');
+      inName.type = 'text';
+      aiStyleInput(inName);
+      tdName.appendChild(inName);
+      tr.appendChild(tdName);
+
+      const tdPrice = document.createElement('td');
+      tdPrice.style.padding = '6px 8px';
+      const inPrice = document.createElement('input');
+      inPrice.type = 'number';
+      inPrice.min = '0';
+      inPrice.step = '1';
+      aiStyleInput(inPrice);
+      tdPrice.appendChild(inPrice);
+      tr.appendChild(tdPrice);
+
+      const tdDesc = document.createElement('td');
+      tdDesc.style.padding = '6px 8px';
+      const inDesc = document.createElement('input');
+      inDesc.type = 'text';
+      aiStyleInput(inDesc);
+      tdDesc.appendChild(inDesc);
+      tr.appendChild(tdDesc);
+
+      const tdCat = document.createElement('td');
+      tdCat.style.padding = '6px 8px';
+      const inCat = document.createElement('input');
+      inCat.type = 'text';
+      inCat.setAttribute('list', 'ai-menu-cat-list');
+      aiStyleInput(inCat);
+      tdCat.appendChild(inCat);
+      tr.appendChild(tdCat);
+
+      const tdState = document.createElement('td');
+      tdState.style.padding = '6px 8px';
+      tdState.style.fontSize = '12px';
+      tdState.style.fontWeight = '700';
+      tr.appendChild(tdState);
+
+      const tdDel = document.createElement('td');
+      tdDel.style.padding = '6px 8px';
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.textContent = '✕';
+      delBtn.title = 'Quitar de la lista';
+      delBtn.style.cursor = 'pointer';
+      delBtn.style.border = '1px solid #e5e7eb';
+      delBtn.style.background = '#fff';
+      delBtn.style.color = '#111';
+      delBtn.style.borderRadius = '8px';
+      delBtn.style.padding = '4px 8px';
+      tdDel.appendChild(delBtn);
+      tr.appendChild(tdDel);
+
+      function syncRow() {
+        const hasErr = !!(item.errors && item.errors.length);
+        chk.disabled = hasErr;
+        chk.checked = !!item.create && !hasErr;
+        if (hasErr) {
+          tdState.textContent = 'Error: ' + item.errors.join(', ');
+          tdState.style.color = '#b91c1c';
+        } else if (item.action === 'update') {
+          tdState.textContent = 'Existe (se actualiza)';
+          tdState.style.color = '#b45309';
+        } else if (!AI_TEXT(item.categoria).trim()) {
+          tdState.textContent = 'Nuevo · sin categoría';
+          tdState.style.color = '#0f766e';
+        } else {
+          tdState.textContent = 'Nuevo';
+          tdState.style.color = '#15803d';
+        }
+      }
+
+      inName.value = AI_TEXT(item.nombre);
+      inPrice.value = (item.precio === 0 || item.precio) ? String(item.precio) : '';
+      inDesc.value = AI_TEXT(item.descripcion);
+      inCat.value = AI_TEXT(item.categoria);
+
+      inName.addEventListener('input', () => {
+        item.nombre = inName.value;
+        item.errors = aiComputeErrors(item);
+        syncRow();
+        aiRefreshSummary();
+      });
+      inPrice.addEventListener('input', () => {
+        item.precio = inPrice.value;
+        item.errors = aiComputeErrors(item);
+        syncRow();
+        aiRefreshSummary();
+      });
+      inDesc.addEventListener('input', () => { item.descripcion = inDesc.value; });
+      inCat.addEventListener('input', () => { item.categoria = inCat.value; syncRow(); });
+      chk.addEventListener('change', () => { item.create = chk.checked; aiRefreshSummary(); });
+      delBtn.addEventListener('click', () => {
+        const i = aiMenuItems.indexOf(item);
+        if (i >= 0) aiMenuItems.splice(i, 1);
+        renderAiMenuRows();
+      });
+
+      syncRow();
+      els.tbody.appendChild(tr);
+    });
+    aiRefreshSummary();
+  }
+
+  function renderAiMenuItems(payload) {
+    const els = aiEls();
+    const names = new Set();
+    try {
+      (getAdminMainMenuCategories() || []).forEach(c => { if (c && c.label) names.add(String(c.label)); });
+    } catch (_) {}
+    (payload.existing_categories || []).forEach(c => { if (c) names.add(String(c)); });
+    (payload.new_categories || []).forEach(c => {
+      if (c && c.label) names.add(String(c.label));
+      else if (c && c.id) names.add(String(c.id));
+    });
+    if (els.catList) {
+      els.catList.innerHTML = Array.from(names).filter(Boolean)
+        .map(n => `<option value="${escapeAdminHtml(n)}"></option>`).join('');
+    }
+    aiMenuItems = (Array.isArray(payload.items) ? payload.items : []).map((it, i) => {
+      const item = {
+        row: Number(it.row || (i + 1)),
+        create: !(Array.isArray(it.errors) && it.errors.length),
+        nombre: AI_TEXT(it.nombre),
+        precio: (it.precio === 0 || it.precio) ? it.precio : '',
+        descripcion: AI_TEXT(it.descripcion),
+        categoria: AI_TEXT(it.categoria),
+        action: it.action || 'create',
+        errors: aiComputeErrors({
+          nombre: it.nombre,
+          precio: (it.precio === 0 || it.precio) ? it.precio : ''
+        })
+      };
+      item.create = item.create && !item.errors.length;
+      return item;
+    });
+    renderAiMenuRows();
+  }
+
+  async function aiCsrfHeaders(extra) {
+    try {
+      if (!window.CSRF_TOKEN && typeof window.fetchCsrfToken === 'function') {
+        await window.fetchCsrfToken();
+      }
+      if (typeof csrfToken !== 'undefined' && !csrfToken) {
+        try { csrfToken = window.CSRF_TOKEN || csrfToken; } catch (_) {}
+      }
+    } catch (_) {}
+    const headers = Object.assign({}, extra || {});
+    const t1 = (typeof csrfToken !== 'undefined' && csrfToken) ? csrfToken : '';
+    const t2 = window.CSRF_TOKEN || '';
+    if (t1) headers['X-CSRF-Token'] = t1;
+    if (t2) headers['X-CSRFToken'] = t2;
+    return headers;
+  }
+
+  async function aiApplyItems() {
+    const els = aiEls();
+    const items = aiMenuItems
+      .filter(it => it.create && !(it.errors && it.errors.length))
+      .map(it => ({
+        nombre: AI_TEXT(it.nombre).trim(),
+        precio: AI_TEXT(it.precio).trim(),
+        descripcion: AI_TEXT(it.descripcion).trim(),
+        categoria: AI_TEXT(it.categoria).trim()
+      }))
+      .filter(it => it.nombre);
+    if (!items.length) { alert('No hay productos válidos marcados para crear'); return; }
+    const slug = (tenantInput && tenantInput.value.trim()) || defaultSlug();
+    if (els.apply) { els.apply.disabled = true; els.apply.textContent = 'Creando...'; }
+    try {
+      const headers = await aiCsrfHeaders({ 'Content-Type': 'application/json' });
+      const url = new URL('/api/products_import_ai_apply', API_BASE);
+      url.searchParams.set('tenant_slug', slug);
+      const resp = await fetch(url.toString(), {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ tenant_slug: slug, items }),
+        credentials: 'include'
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data || data.ok !== true) {
+        alert('Error al crear productos: ' + String((data && data.error) || 'desconocido'));
+        return;
+      }
+      const c = data.categories || {};
+      const p = data.products || {};
+      closeAiMenuModal();
+      try { await loadAdminMainMenuCategories(true); } catch (_) {}
+      try { await renderInventory(); } catch (_) {}
+      alert(
+        'Productos creados correctamente.\n' +
+        `· Categorías nuevas: ${Number(c.created_count || 0)}\n` +
+        `· Productos creados: ${Number(p.created || 0)}\n` +
+        `· Productos actualizados: ${Number(p.updated || 0)}`
+      );
+    } catch (e) {
+      alert('Error al crear productos');
+    } finally {
+      if (els.apply) els.apply.textContent = 'Crear productos';
+      aiRefreshSummary();
+    }
+  }
+
+  if (invImportAiBtn && invImportAiFile) {
+    invImportAiBtn.addEventListener('click', () => {
+      if (!isAuthed) { alert('Requiere sesión de administrador'); return; }
+      try { invImportAiFile.click(); } catch (_) {}
+    });
+    invImportAiFile.addEventListener('change', async () => {
+      const file = invImportAiFile.files && invImportAiFile.files[0];
+      if (!file) return;
+      if (!/\.(jpe?g|png|webp|heic|heif|pdf)$/i.test(file.name || '')) {
+        alert('Formato no soportado. Usá imagen (jpg/png/webp) o PDF.');
+        invImportAiFile.value = '';
+        return;
+      }
+      const els = aiEls();
+      try {
+        const headers = await aiCsrfHeaders();
+        const slug = (tenantInput && tenantInput.value.trim()) || defaultSlug();
+        aiMenuItems = [];
+        if (els.tbody) els.tbody.innerHTML = '';
+        if (els.summary) els.summary.textContent = '';
+        if (els.apply) els.apply.disabled = true;
+        if (els.status) { els.status.style.color = '#334155'; els.status.textContent = 'Analizando la carta con IA… puede demorar unos segundos.'; }
+        openAiMenuModal();
+        const url = new URL('/api/products_import_ai_preview', API_BASE);
+        url.searchParams.set('tenant_slug', slug);
+        const formData = new FormData();
+        formData.append('file', file);
+        const resp = await fetch(url.toString(), {
+          method: 'POST',
+          headers,
+          body: formData,
+          credentials: 'include'
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data || data.ok !== true) {
+          closeAiMenuModal();
+          alert('No se pudo leer la carta: ' + String((data && data.error) || 'desconocido'));
+          return;
+        }
+        renderAiMenuItems(data);
+        if (els.status) {
+          els.status.style.color = '#334155';
+          els.status.textContent = `Se detectaron ${Number(data.total || 0)} productos. Revisá los datos y desmarcá lo que no quieras crear.`;
+        }
+      } catch (e) {
+        closeAiMenuModal();
+        alert('Error al procesar la carta con IA');
+      } finally {
+        invImportAiFile.value = '';
+      }
+    });
+  }
 })();
 </script>
 <style>
@@ -30214,6 +30599,7 @@ document.addEventListener('DOMContentLoaded', () => {
       'promotions-config-modal','cash-close-modal','cash-movement-modal','cash-mov-notify',
       'tv-devices-modal','table-detail-modal','edit-order-modal','create-order-modal',
       'order-detail-modal','delivery-fail-modal','payment-modal','product-create-modal',
+      'ai-menu-modal',
       'kds-product-options-modal','kds-pack-modal','kds-mix-modal','confirm-modal'
     ];
     function fixModalZ (el, z) {
