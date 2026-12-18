@@ -1292,17 +1292,22 @@
       #inventory-box .inventory-mobile { display:grid; grid-template-columns: 1fr; gap:8px; }
       #archived-box table { display:none; }
       #archived-box .archived-mobile { display:grid; grid-template-columns: 1fr; gap:8px; }
-      .card { background:#fff; border:1px solid var(--kds-border); border-radius:12px; padding:10px; box-shadow:0 2px 8px rgba(0,0,0,0.05); display:grid; grid-template-columns: 1fr; grid-template-rows: auto auto auto; gap:8px; align-items:flex-start; }
+      .card { background:#fff; border:1px solid var(--kds-border); border-radius:12px; padding:10px; box-shadow:0 2px 8px rgba(0,0,0,0.05); display:grid; grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; gap:8px; align-items:flex-start; }
       .card .card-content { grid-column: 1; grid-row: 1; }
       .card .title { font-weight:700; color:#425b76; margin-bottom:4px; }
+      .card .title.oc-head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+      .card .title .och-num { font-weight:900; color:#0f172a; }
+      .card .title .och-time { font-weight:800; font-size:12px; color:#94a3b8; }
       .card .meta { font-size:12px; color:#6b7280; margin-bottom:6px; }
       .card .grid { display:grid; grid-template-columns: 1fr auto; gap:6px; align-items: center; }
       .card .grid .total-tip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .card .state-line { grid-row: 2; }
       .card .actions { display:flex; gap:8px; margin-top:0; grid-column:1 / -1; grid-row:3; flex-direction:row; flex-wrap: wrap; align-items:center; justify-content:flex-start; width: 100%; }
-      .card .actions .status-quick { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(42px, 1fr)); gap: 8px; }
-      .card .actions .status-action { width: 100%; height: 36px; border-radius: 8px; }
-      .card .actions .ver-detalle { width: 100%; }
+      .card .actions .status-quick { width: 100%; display: flex; flex-wrap: nowrap; gap: 4px; }
+      .card .actions .status-quick .status-action { flex: 1 1 0 !important; min-width: 0; width: auto !important; height: 32px !important; border-radius: 8px; padding: 0 !important; font-size: 12px !important; }
+      .card .actions .status-quick .status-action svg { width: 15px !important; height: 15px !important; }
+      .card .actions .status-quick .status-action.release-now { flex: 0 0 auto !important; width: auto !important; padding: 0 8px !important; font-size: 11px !important; background: #ecfeff !important; color: #0f766e !important; }
+      .card .actions .status-quick .ver-detalle { flex: 0 0 auto; width: auto; height: 32px; padding: 0 10px; border-radius: 8px; }
     }
     .history-actions { display:flex; gap:8px; align-items:center; }
     #top-controls button { border: 1px solid var(--kds-border); border-radius: 8px; padding: 6px 10px; background:#fff; color:#2c3e50; }
@@ -2335,7 +2340,7 @@
       #orders-table thead { display: none; }
       #orders-table { display: block; border: none; box-shadow: none; background: transparent; }
       #orders-table tbody { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, 280px); justify-content: start; margin: 0; }
-      #orders-table tbody tr { display: block; background: var(--kds-card-bg); border: 1px solid var(--kds-border); border-radius: 12px; padding: 10px 12px; box-shadow: 0 6px 16px rgba(0,0,0,0.08); }
+      #orders-table tbody tr { display: flex; flex-direction: column; background: var(--kds-card-bg); border: 1px solid var(--kds-border); border-radius: 12px; padding: 10px 12px; box-shadow: 0 6px 16px rgba(0,0,0,0.08); }
       #orders-table tbody tr td { display: grid; grid-template-columns: 120px 1fr; gap: 10px; align-items: center; border: none; padding: 7px 0; }
       #orders-table tbody tr td::before { display: inline-block; font-weight: 600; color: #445; pointer-events: none; }
       #orders-table tbody tr.orders-empty-panel { grid-column: 1 / -1; border-style: dashed; background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%); box-shadow: none; }
@@ -2344,15 +2349,20 @@
       #orders-table tbody tr.orders-empty-aside td { display: block; padding: 0; }
       #orders-table tbody tr.orders-empty-panel td::before,
       #orders-table tbody tr.orders-empty-aside td::before { display: none; }
-      #orders-table tbody tr td:nth-child(1)::before { content: 'ID'; }
-      #orders-table tbody tr td:nth-child(2)::before { content: 'Fecha'; }
-      #orders-table tbody tr td:nth-child(3)::before { content: 'Tipo'; }
-      #orders-table tbody tr td:nth-child(4)::before { content: 'Destino'; }
-      #orders-table tbody tr td:nth-child(5)::before { content: 'Teléfono'; }
-      #orders-table tbody tr td:nth-child(6)::before { content: 'Total'; }
-      #orders-table tbody tr td:nth-child(7)::before { content: 'Estado'; }
-      #orders-table tbody tr td:nth-child(8)::before { content: 'Acciones'; }
-      #orders-table tbody tr td.actions { grid-template-columns: 1fr; }
+      #orders-table tbody tr td.order-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; grid-column: 1 / -1; padding: 0 0 8px 0; margin-bottom: 2px; border-bottom: 1px dashed rgba(148,163,184,0.35); }
+      #orders-table tbody tr td.order-card-head::before { display: none; }
+      #orders-table tbody tr td.order-card-head .och-num { font-weight: 900; font-size: 15px; color: #0f172a; }
+      #orders-table tbody tr td.order-card-head .och-time { font-weight: 800; font-size: 12px; color: #64748b; }
+      #orders-table tbody tr td:nth-child(2)::before { content: 'Destino'; }
+      #orders-table tbody tr td:nth-child(3)::before { content: 'Teléfono'; }
+      #orders-table tbody tr td:nth-child(4)::before { content: 'Total'; }
+      #orders-table tbody tr td:nth-child(6)::before { content: 'Estado'; }
+      #orders-table tbody tr td:nth-child(7)::before { content: 'Acciones'; }
+      #orders-table tbody tr td.no-phone { display: none; }
+      #orders-table tbody tr td.actions { grid-template-columns: 1fr; margin-top: auto; }
+      /* Mesa / espera: repartir el contenido para que no quede el hueco concentrado al pie */
+      #orders-table tbody tr.card-mesa-espera { justify-content: space-between; }
+      #orders-table tbody tr.card-mesa-espera td.actions { margin-top: 0; }
       #orders-table tbody tr td.actions select { width: 100%; margin-bottom: 8px; }
       #orders-table tbody tr td.actions button { width: 100%; margin-bottom: 8px; }
       #orders-table tbody tr td.items-preview { display: block; padding: 4px 0; }
@@ -4054,26 +4064,53 @@
     html body #orders-table tbody tr td.actions {
       min-width: 0;
     }
+    /* Una sola fila de botones de acción, sin desbordar el ancho de la tarjeta */
     html body #orders-table tbody tr td.actions .status-quick {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: center;
       justify-content: flex-start;
-      gap: 6px;
+      gap: 3px;
       width: 100%;
       max-width: 100%;
       min-width: 0;
     }
     html body #orders-table tbody tr td.actions .status-quick .status-action {
+      flex: 0 1 auto;
+      min-width: 0;
+      width: 22px !important;
+      height: 22px !important;
+      padding: 0 !important;
+      border-radius: 6px !important;
+      font-size: 11px !important;
+      margin: 0 !important;
+    }
+    html body #orders-table tbody tr td.actions .status-quick .status-action svg {
+      width: 13px !important;
+      height: 13px !important;
+    }
+    /* Botón "Liberar ahora" (programados): ancho automático para su texto */
+    html body #orders-table tbody tr td.actions .status-quick .status-action.release-now {
       flex: 0 0 auto;
-      margin-right: 0 !important;
-      margin-bottom: 0;
+      width: auto !important;
+      padding: 0 6px !important;
+      background: #ecfeff !important;
+      color: #0f766e !important;
+      font-size: 10px !important;
+    }
+    /* "Ver" integrado en la misma fila */
+    html body #orders-table tbody tr td.actions .status-quick .ver-detalle {
+      flex: 0 0 auto;
+      width: auto !important;
+      height: 22px !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 8px !important;
+      font-size: 11px !important;
+      line-height: 1 !important;
+      border-radius: 6px !important;
     }
     html body #orders-table tbody tr td.actions .status-quick-tools {
-      margin-top: 2px;
-    }
-    html body #orders-table tbody tr td.actions .ver-detalle {
-      width: 100%;
       margin-top: 2px;
     }
 
@@ -13717,26 +13754,27 @@
 
         const baseTotal = Number(o.total || 0);
         const safeOrderNumber = escapeAdminHtml(displayOrderNumber(o));
-        const safeOrderType = escapeAdminHtml(o.order_type);
         const safeDestLabel = escapeAdminHtml(destLabel);
         const safePhoneText = escapeAdminHtml(phoneRaw);
         const safePhoneAttr = escapeAdminAttr(phoneRaw);
         const safeWaUrl = escapeAdminAttr(safeWhatsAppHref(waUrl));
         const safeStatusLabel = escapeAdminHtml(statusLabelText);
+        const headHour = formatHourCompact(closedDateForOrder(o) || '');
         const safeTableArg = escapeAdminAttr(JSON.stringify(String(o.table_number || '')));
         const safeOrderId = safeAdminInt(o.id);
         const safeTotal = Number(o.total || 0);
         const cashFollowupHtml = _renderOrderFollowupSignals(o);
         const releaseNowBtn = String(o.status || '').trim().toLowerCase() === 'programado'
-          ? `<button class="status-action" onclick="window.releaseScheduledOrder(${safeOrderId})" style="background:#ecfeff; color:#0f766e; width:auto; padding:0 8px; margin-right:4px;" title="Liberar ahora" aria-label="Liberar ahora">Ahora</button>`
+          ? `<button class="status-action release-now" onclick="window.releaseScheduledOrder(${safeOrderId})" title="Liberar ahora" aria-label="Liberar ahora">Ahora</button>`
           : '';
 
         tr.innerHTML = `
-          <td>${safeOrderNumber}</td>
-          <td><span class="small">${formatARDate(closedDateForOrder(o) || '')}</span></td>
-          <td><span class="pill">${safeOrderType}</span></td>
+          <td class="order-card-head">
+            <span class="och-num">Pedido #${safeOrderNumber}</span>
+            ${headHour ? `<span class="och-time">${headHour} hs</span>` : ''}
+          </td>
           <td>${(isMesa || isEspera) ? `<span class="pill pill-mesa">${safeDestLabel}</span>` : safeDestLabel}</td>
-          <td>
+          <td class="${phoneRaw ? '' : 'no-phone'}">
             <div class="phone-row">
               ${phoneRaw ? `<span class="small">${safePhoneText}</span>` : '<span class="small">-</span>'}
               ${phoneDigits ? `<button class="copy-phone phone-action" data-phone="${safePhoneAttr}" aria-label="Copiar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v12h2V3h12V1zm4 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h12v14z"/></svg></button>` : ''}
@@ -13758,21 +13796,20 @@
               ${listoBtn}
               ${enCaminoBtn}
               ${entregadoBtn}
-            </div>
-            <div class="status-quick status-quick-tools">
               ${releaseNowBtn}
-              <button class="status-action" onclick="window.showPrintOptions(${safeOrderId})" style="width:auto; padding:0 8px; margin-right:4px; background:#607d8b; color:white;" title="Imprimir" aria-label="Imprimir">
-                <svg style="width:16px;height:16px;vertical-align:middle;" viewBox="0 0 24 24"><path fill="currentColor" d="M19 8h-1V3H6v5H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zM8 5h8v3H8V5zm8 12v2H8v-2h8zm2-2v-2H6v2H4v-4c0-.55.45-1 1-1h14c.55 0 1 .45 1 1v4h-2z"/></svg>
+              <button class="status-action" onclick="window.showPrintOptions(${safeOrderId})" style="background:#607d8b; color:white;" title="Imprimir" aria-label="Imprimir">
+                <svg style="width:14px;height:14px;vertical-align:middle;" viewBox="0 0 24 24"><path fill="currentColor" d="M19 8h-1V3H6v5H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zM8 5h8v3H8V5zm8 12v2H8v-2h8zm2-2v-2H6v2H4v-4c0-.55.45-1 1-1h14c.55 0 1 .45 1 1v4h-2z"/></svg>
               </button>
-              <button class="status-action" onclick="EditOrder.openWithFetch(${safeOrderId}, ${safeTableArg})" style="background:#f3f4f6; color:#374151; width:auto; padding:0 8px; margin-right:4px;" title="Editar Items" aria-label="Editar">
-                <svg style="width:16px;height:16px;vertical-align:middle;" viewBox="0 0 24 24"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+              <button class="status-action" onclick="EditOrder.openWithFetch(${safeOrderId}, ${safeTableArg})" style="background:#f3f4f6; color:#374151;" title="Editar Items" aria-label="Editar">
+                <svg style="width:14px;height:14px;vertical-align:middle;" viewBox="0 0 24 24"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
               </button>
               <button class="status-action cancelado" data-status="cancelado" aria-label="Cancelado" data-tip="Cancelado">X</button>
+              <button class="ver-detalle">Ver</button>
             </div>
-            <button class="ver-detalle">Ver</button>
           </td>
         `;
         tr.classList.add(`card-${boardStageKey}`);
+        if (isMesa || isEspera) tr.classList.add('card-mesa-espera');
         frag.appendChild(tr);
         try { if (!window.itemsPreviewTimers) window.itemsPreviewTimers = {}; } catch(_) {}
         const itemsPreviewEl = tr.querySelector('.items-preview .small');
@@ -13811,13 +13848,14 @@
           const safeWaUrl2 = escapeAdminAttr(safeWhatsAppHref(waUrl2));
           const cashFollowupHtml2 = _renderOrderFollowupSignals(o);
           const scheduledForText2 = String(o.scheduled_for || '').trim();
-          const scheduledMeta2 = scheduledForText2 ? `  ·  Programado para ${formatScheduledForDisplay(scheduledForText2)}` : '';
+          const headHour2 = formatHourCompact(o.created_at || '');
           card.className = 'card';
           card.innerHTML = `
               <div class="card-content">
-              <div class="title">Pedido #${safeOrderNumber}  ·  Destino: ${(isMesa || isEspera)?`<span class='pill pill-mesa'>${safeDestLabel}</span>`:safeDestLabel}</div>
-              <div class="meta">${formatARDate(o.created_at||'')}  ·  ${safeOrderType}${scheduledMeta2}</div>
-              <div class="meta">${phoneRaw2 ? `Tel: ${safePhoneText2}` : ''} ${safeWaUrl2 ? `<a href='${safeWaUrl2}' target='_blank' rel='noopener'>WhatsApp</a>`:''}</div>
+              <div class="title oc-head"><span class="och-num">Pedido #${safeOrderNumber}</span>${headHour2 ? `<span class="och-time">${headHour2} hs</span>` : ''}</div>
+              <div class="meta">Destino: ${(isMesa || isEspera)?`<span class='pill pill-mesa'>${safeDestLabel}</span>`:safeDestLabel}</div>
+              ${phoneRaw2 ? `<div class="meta">Tel: ${safePhoneText2}${safeWaUrl2 ? ` <a href='${safeWaUrl2}' target='_blank' rel='noopener'>WhatsApp</a>` : ''}</div>` : (safeWaUrl2 ? `<div class="meta"><a href='${safeWaUrl2}' target='_blank' rel='noopener'>WhatsApp</a></div>` : '')}
+              ${scheduledForText2 ? `<div class="meta">Programado para ${formatScheduledForDisplay(scheduledForText2)}</div>` : ''}
               <div class="grid">
                 <div>Total: $${baseTotal2}</div>
                 ${(isDireccion && o.shipping_cost) ? `<div class="total-tip" style="color:#666;">Envío: ${formatMoney(o.shipping_cost)}</div>` : ''}
@@ -13829,19 +13867,17 @@
               <div class="status-quick status-quick-main">
                 ${aprobarBtn}
                 ${prepBtn}
-              ${listoBtn}
+                ${listoBtn}
                 ${enCaminoBtn}
                 ${entregadoBtn}
-              </div>
-              <div class="status-quick status-quick-tools">
                 ${releaseNowBtn}
-                <button class="status-action" onclick="window.showPrintOptions(${safeOrderId})" style="width:auto; padding:0 8px; margin-right:4px; background:#607d8b; color:white;" title="Imprimir" aria-label="Imprimir">
-                  <svg style="width:16px;height:16px;vertical-align:middle;" viewBox="0 0 24 24"><path fill="currentColor" d="M19 8h-1V3H6v5H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zM8 5h8v3H8V5zm8 12v2H8v-2h8zm2-2v-2H6v2H4v-4c0-.55.45-1 1-1h14c.55 0 1 .45 1 1v4h-2z"/></svg>
+                <button class="status-action" onclick="window.showPrintOptions(${safeOrderId})" style="background:#607d8b; color:white;" title="Imprimir" aria-label="Imprimir">
+                  <svg viewBox="0 0 24 24"><path fill="currentColor" d="M19 8h-1V3H6v5H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zM8 5h8v3H8V5zm8 12v2H8v-2h8zm2-2v-2H6v2H4v-4c0-.55.45-1 1-1h14c.55 0 1 .45 1 1v4h-2z"/></svg>
                 </button>
-                <button class="status-action" onclick="EditOrder.openWithFetch(${safeOrderId}, ${safeTableArg})" style="background:#f3f4f6; color:#374151; width:auto; padding:0 10px;" title="Editar Items"><svg style="width:16px;height:16px;vertical-align:middle;" viewBox="0 0 24 24"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>
+                <button class="status-action" onclick="EditOrder.openWithFetch(${safeOrderId}, ${safeTableArg})" style="background:#f3f4f6; color:#374151;" title="Editar Items"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>
                 <button class="status-action cancelado" data-status="cancelado" aria-label="Cancelado" data-tip="Cancelado">X</button>
+                <button class="ver-detalle" data-id="${safeOrderId}">Ver</button>
               </div>
-              <button class="ver-detalle" data-id="${safeOrderId}">Ver</button>
             </div>
           `;
           fragCards.appendChild(card);
@@ -14418,11 +14454,10 @@
       const normalizedSearch = normalizeOrderLookupToken(currentSearch);
       if (normalizedSearch) {
          // Check active orders
-         let foundEl = document.querySelector(`#orders-tbody tr td:first-child`);
          // We need to iterate rows to match ID text
          const allActiveRows = Array.from(document.querySelectorAll('#orders-tbody tr'));
          for (const r of allActiveRows) {
-            const idCell = r.querySelector('td:nth-child(2)');
+            const idCell = r.querySelector('.order-card-head .och-num') || r.querySelector('td:first-child');
             if (idCell && normalizeOrderLookupToken(idCell.textContent) === normalizedSearch) {
                 r.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 r.style.transition = 'background 0.5s';
@@ -17357,6 +17392,13 @@
         const d = new Date(ts);
         return new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
       } catch (_) { return String(str || ''); }
+    }
+    function formatHourCompact(str) {
+      try {
+        const ts = parseDateSafe(str);
+        if (Number.isNaN(ts)) return '';
+        return new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(ts));
+      } catch (_) { return ''; }
     }
     function formatScheduledForDisplay(str) {
       try {
