@@ -554,7 +554,20 @@
     /* Product Edit Modal */
     #product-edit-modal .modal-body-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
     @media (max-width: 768px) { #product-edit-modal .modal-body-grid { grid-template-columns: 1fr; } }
-    
+
+    /* Product Edit/Create Modals — secciones colapsables (mismo criterio que Inventario) */
+    #product-edit-modal .pe-section, #product-create-modal .pe-section { border:1px solid #e2e8f0 !important; border-radius:12px !important; margin:0 0 10px !important; background:#fff !important; box-shadow:none !important; padding:0 !important; overflow:hidden !important; }
+    #product-edit-modal .pe-section > summary, #product-create-modal .pe-section > summary { list-style:none !important; position:static !important; padding:12px 14px !important; margin:0 !important; border:0 !important; border-radius:12px !important; background:#fff !important; box-shadow:none !important; color:#0f172a !important; font-weight:800 !important; font-size:14px !important; letter-spacing:0 !important; display:flex !important; align-items:center !important; gap:8px !important; cursor:pointer !important; user-select:none !important; }
+    #product-edit-modal .pe-section[open] > summary, #product-create-modal .pe-section[open] > summary { background:#f8fafc !important; border-radius:12px 12px 0 0 !important; border-bottom:1px solid #eef2f7 !important; }
+    #product-edit-modal .pe-section > summary::before, #product-create-modal .pe-section > summary::before { content:none !important; display:none !important; }
+    #product-edit-modal .pe-section > summary::after, #product-create-modal .pe-section > summary::after { content:'\25BE'; margin-left:auto; color:#94a3b8; font-size:11px; font-weight:400; transform:none; }
+    #product-edit-modal .pe-section[open] > summary::after, #product-create-modal .pe-section[open] > summary::after { content:'\25B4'; }
+    #product-edit-modal .pe-section-body, #product-create-modal .pe-section-body { padding:14px 14px 4px; }
+    #product-edit-modal .pe-section-body .edit-form-group:last-child, #product-create-modal .pe-section-body .edit-form-group:last-child { margin-bottom:10px; }
+    #product-edit-modal .preview-section { position:sticky; top:0; align-self:flex-start; }
+    #product-create-modal .create-preview { position:sticky; top:0; align-self:flex-start; }
+    @media (max-width: 768px) { #product-edit-modal .preview-section { position:static; } #product-create-modal .create-preview { position:static; } }
+
     .edit-form-group { margin-bottom: 12px; }
     .edit-form-group label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #555; }
     .edit-form-group input, .edit-form-group textarea { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #ddd; border-radius: 6px; }
@@ -4727,50 +4740,114 @@
         </details>
       </div>
     </details>
+    <style>
+      #inventory-box .inv-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin:8px 0; }
+      #inventory-box .inv-toolbar-left { display:flex; flex-wrap:wrap; gap:8px; align-items:center; flex:1 1 auto; }
+      #inventory-box .inv-toolbar-right { display:flex; gap:8px; align-items:center; position:relative; }
+      #inventory-box .inv-input,
+      #inventory-box .inv-select { height:34px; padding:0 10px; border:1px solid #cbd5e1; border-radius:10px; background:#fff; font-weight:600; color:#0f172a; }
+      #inventory-box #inv-search { min-width:220px; }
+      #inventory-box .inv-kpis { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 10px; }
+      #inventory-box .inv-kpi { display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:999px; border:1px solid #e2e8f0; background:#fff; font-size:12.5px; font-weight:700; color:#334155; cursor:pointer; }
+      #inventory-box .inv-kpi .inv-kpi-num { font-weight:800; color:#0f172a; }
+      #inventory-box .inv-kpi.is-active { border-color:#2563eb; background:#eff6ff; color:#1d4ed8; }
+      #inventory-box .inv-kpi.is-active .inv-kpi-num { color:#1d4ed8; }
+      #inventory-box .inv-kpi.is-warn .inv-kpi-num { color:#b45309; }
+      #inventory-box .inv-kpi.is-danger .inv-kpi-num { color:#b91c1c; }
+      #inventory-box th[data-inv-sort] { cursor:pointer; user-select:none; white-space:nowrap; }
+      #inventory-box th[data-inv-sort]::after { content:'\2195'; opacity:.35; margin-left:4px; font-size:11px; }
+      #inventory-box th[data-inv-sort].is-sorted-asc::after { content:'\2191'; opacity:1; }
+      #inventory-box th[data-inv-sort].is-sorted-desc::after { content:'\2193'; opacity:1; }
+      #inventory-box details.inv-dropdown,
+      #inventory-box details.inv-advanced { position:relative !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; padding:0 !important; margin:0 !important; background:transparent !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; overflow:visible !important; }
+      #inventory-box details.inv-dropdown > summary,
+      #inventory-box details.inv-advanced > summary { list-style:none !important; display:inline-flex !important; align-items:center !important; gap:6px !important; padding:8px 12px !important; margin:0 !important; border:1px solid #cbd5e1 !important; border-radius:10px !important; background:#fff !important; box-shadow:none !important; color:#0f172a !important; font-weight:700 !important; font-size:13px !important; letter-spacing:0 !important; cursor:pointer !important; user-select:none !important; transform:none !important; }
+      #inventory-box details.inv-dropdown > summary::before,
+      #inventory-box details.inv-advanced > summary::before { display:none !important; content:none !important; }
+      #inventory-box details.inv-dropdown[open] > summary,
+      #inventory-box details.inv-advanced[open] > summary { margin-bottom:0 !important; border-color:#93c5fd !important; box-shadow:0 6px 16px -8px rgba(37,99,235,0.35) !important; }
+      #inventory-box .inv-dropdown-panel { position:absolute; z-index:60; top:calc(100% + 6px); right:0; min-width:230px; background:#fff; border:1px solid #cbd5e1; border-radius:12px; box-shadow:0 18px 40px -16px rgba(15,23,42,0.28); padding:8px; display:flex; flex-direction:column; gap:6px; }
+      #inventory-box .inv-dropdown-panel button { width:100%; text-align:left; border:1px solid #e2e8f0 !important; background:#f8fafc !important; color:#0f172a !important; padding:8px 10px !important; border-radius:8px !important; font-weight:600 !important; cursor:pointer; }
+      #inventory-box .inv-dropdown-panel button:hover { background:#eef2f7 !important; }
+      #inventory-box details.inv-advanced { width:100%; margin-top:12px !important; }
+      #inventory-box .inv-advanced-panel { margin-top:8px; padding:12px; border:1px dashed #cbd5e1; border-radius:12px; background:#f8fafc; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+      #inventory-box .inv-pagination { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-top:12px; }
+      #inventory-box .inv-pagination .inv-page-controls { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+      #inventory-box .inv-pagination button { border:1px solid #cbd5e1; background:#fff; border-radius:8px; padding:6px 10px; font-weight:700; color:#0f172a; cursor:pointer; }
+      #inventory-box .inv-pagination button:disabled { opacity:.45; cursor:not-allowed; }
+      #inventory-box .inv-page-info { font-size:12.5px; color:#475569; }
+      #inventory-box .inv-flag { display:inline-block; margin-left:6px; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:800; white-space:nowrap; }
+      #inventory-box .inv-flag.warn { background:#fef3c7; color:#92400e; }
+      #inventory-box .inv-flag.danger { background:#fee2e2; color:#b91c1c; }
+    </style>
     <details class="inventory module-panel" id="inventory-box">
       <summary>Inventario</summary>
-      <div class="actions section-actions-bar" style="margin:8px 0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <div class="section-actions-main" style="display:flex; align-items:center; gap:8px;">
-          <button id="inv-create-btn" style="background-color:#4caf50; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">+ Nuevo Producto</button>
-          <button id="inv-reload">Recargar</button>
+      <div class="inv-toolbar">
+        <div class="inv-toolbar-left">
+          <input id="inv-search" class="inv-input" type="search" placeholder="Buscar por nombre o ID...">
+          <select id="inv-status-filter" class="inv-select">
+            <option value="">Estado: Todos</option>
+            <option value="active">Solo activos</option>
+            <option value="inactive">Solo inactivos</option>
+          </select>
+          <select id="inv-stock-filter" class="inv-select">
+            <option value="">Stock: Todos</option>
+            <option value="in">Con stock</option>
+            <option value="out">Sin stock (0)</option>
+            <option value="low">Stock bajo o agotado (≤5)</option>
+          </select>
           <label class="small" style="display:flex; align-items:center; gap:8px;">
             Categoría
-            <select id="inv-category-filter" style="height:32px; padding:0 10px; border:1px solid #cbd5e1; border-radius:10px; background:#fff; font-weight:700; color:#0f172a; min-width:220px;">
+            <select id="inv-category-filter" class="inv-select" style="min-width:200px;">
               <option value="">Todas</option>
             </select>
           </label>
-          <button id="inv-import-xlsx-btn" style="background-color:#2196F3; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">Importar Excel</button>
-          <button id="inv-import-ai-btn" title="Transcribir la carta desde una foto o PDF usando IA y revisar antes de crear" style="background-color:#7c3aed; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">Importar carta (IA)</button>
-          <button id="inv-download-xlsx-template" style="background-color:#607d8b; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">Descargar plantilla</button>
-          <button id="inv-export-inventory-xlsx" style="background-color:#455a64; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">Exportar inventario</button>
-          <div style="display:flex; align-items:center; gap:6px; padding-left:6px; border-left:1px solid #e2e8f0; margin-left:4px;">
-            <span class="small" style="color:#334155; font-weight:700;">Costos:</span>
-            <button id="costs-download-template" style="background-color:#16a34a; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">Plantilla de Costos</button>
-            <button id="costs-import-open" style="background-color:#ca8a04; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">Importar Costos</button>
-            <input type="file" id="costs-import-file" accept=".xlsx" style="display:none;">
-          </div>
-          <input type="file" id="inv-import-xlsx-file" accept=".xlsx" style="display:none;">
-          <input type="file" id="inv-import-ai-file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif,.pdf" style="display:none;">
-          <span id="inv-hint" class="small">Editar stock requiere login</span>
+          <button id="inv-reload">Recargar</button>
         </div>
-        <button id="close-inventory-box" class="mobile-close-btn" style="background-color:#f44336; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">Cerrar lista</button>
+        <div class="inv-toolbar-right">
+          <button id="inv-create-btn" style="background-color:#4caf50; color:white; border:none; padding:8px 14px; border-radius:10px; cursor:pointer; font-weight:700;">+ Nuevo Producto</button>
+          <details class="inv-dropdown">
+            <summary>Acciones</summary>
+            <div class="inv-dropdown-panel">
+              <button id="inv-import-xlsx-btn">Importar Excel</button>
+              <button id="inv-import-ai-btn" title="Transcribir la carta desde una foto o PDF usando IA y revisar antes de crear">Importar carta (IA)</button>
+              <button id="inv-download-xlsx-template">Descargar plantilla</button>
+              <button id="inv-export-inventory-xlsx">Exportar inventario</button>
+            </div>
+          </details>
+          <button id="close-inventory-box" class="mobile-close-btn" style="background-color:#f44336; color:white; border:none; padding:8px 12px; border-radius:10px; cursor:pointer;">Cerrar lista</button>
+        </div>
+        <input type="file" id="inv-import-xlsx-file" accept=".xlsx" style="display:none;">
+        <input type="file" id="inv-import-ai-file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif,.pdf" style="display:none;">
+        <span id="inv-hint" class="small">Editar stock requiere login</span>
       </div>
+      <div id="inv-kpis" class="inv-kpis"></div>
       <table>
         <thead>
           <tr>
-            <th>ID</th>
-            <th>Producto</th>
+            <th data-inv-sort="id">ID</th>
+            <th data-inv-sort="name">Producto</th>
             <th>Detalles</th>
-            <th>Orden</th>
-            <th>Precio</th>
-            <th>Stock</th>
-            <th>Activo</th>
+            <th data-inv-sort="position">Orden</th>
+            <th data-inv-sort="price">Precio</th>
+            <th data-inv-sort="stock">Stock</th>
+            <th data-inv-sort="active">Activo</th>
             <th>Acciones</th>
           </tr>
         </thead>
         <tbody id="inventory-tbody"></tbody>
       </table>
       <div id="inventory-mobile" class="inventory-mobile"></div>
+      <div id="inv-pagination" class="inv-pagination"></div>
+      <details class="inv-advanced">
+        <summary>Avanzado · Costos</summary>
+        <div class="inv-advanced-panel">
+          <span class="small" style="color:#334155; font-weight:700;">Costos y márgenes:</span>
+          <button id="costs-download-template" style="background-color:#16a34a; color:white; border:none; padding:6px 12px; border-radius:8px; cursor:pointer;">Plantilla de Costos</button>
+          <button id="costs-import-open" style="background-color:#ca8a04; color:white; border:none; padding:6px 12px; border-radius:8px; cursor:pointer;">Importar Costos</button>
+          <input type="file" id="costs-import-file" accept=".xlsx" style="display:none;">
+        </div>
+      </details>
     </details>
 
     <details class="carousel module-panel" id="carousel-box">
@@ -5430,171 +5507,199 @@
   <div id="product-edit-modal" class="kds-modal" aria-hidden="true" style="display:none; position:fixed; inset:0; z-index:10000;">
     <div class="kds-modal-overlay" style="position:absolute; inset:0; background:rgba(0,0,0,0.5);"></div>
     <div class="kds-modal-content" role="dialog" aria-modal="true" style="position:relative; background:#fff; width:90%; max-width:800px; margin:40px auto; border-radius:12px; box-shadow:0 10px 25px rgba(0,0,0,0.2); max-height:90vh; display:flex; flex-direction:column;">
-      <div class="modal-header" style="padding:16px 24px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center;">
-        <h3 style="margin:0; font-size:18px; font-weight:700;">Editar Producto</h3>
+      <div class="modal-header" style="padding:12px 18px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <h3 style="margin:0; font-size:16px; font-weight:800;">Editar Producto</h3>
+          <span id="edit-prod-status-pill" class="status-badge status-pendiente" style="font-size:11px;">Inactivo</span>
+        </div>
         <button class="close-modal" style="background:transparent; color:#666; font-size:24px; padding:0; box-shadow:none;">&times;</button>
       </div>
       <div class="modal-body" style="padding:24px; overflow-y:auto; flex:1;">
         <div class="modal-body-grid">
           <div class="edit-form">
-            <div class="edit-form-group">
-              <label>ID del Producto</label>
-              <input type="text" id="edit-prod-id" disabled style="background:#f5f5f5; color:#777;">
-            </div>
-            <div class="edit-form-group">
-              <label>Nombre del Producto</label>
-              <input type="text" id="edit-prod-name" placeholder="Ej: Pizza Napolitana">
-            </div>
-            <div class="edit-form-group">
-              <label>Descripción / Detalles</label>
-              <textarea id="edit-prod-details" placeholder="Ingredientes, detalles..."></textarea>
-            </div>
-            <div class="edit-form-group">
-              <label>URL Imagen</label>
-              <div style="display:flex; gap:8px;">
-                <input type="text" id="edit-prod-image" placeholder="Ej: Imagenes/PIZZA.webp" style="flex:1;">
-                <button id="edit-prod-trigger-upload" type="button" style="background:#4a6fa5; color:white; border:none; padding:0 12px; border-radius:4px; cursor:pointer;">Subir</button>
-                <input type="file" id="edit-prod-file" accept="image/*" style="display:none;">
-              </div>
-              <div style="margin-top:4px;">
-                 <button id="edit-prod-delete-img-btn" type="button" style="background:#d9534f; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; font-size:12px; display:none;">Eliminar imagen actual</button>
-              </div>
-            </div>
-            <div class="edit-form-group">
-              <label>Precio ($)</label>
-              <input type="number" id="edit-prod-price" min="0">
-            </div>
-            <div class="edit-form-group">
-              <label>Stock</label>
-              <input type="number" id="edit-prod-stock" min="0">
-            </div>
-            <div class="edit-form-group">
-              <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                <input type="checkbox" id="edit-prod-packs-enabled" style="width:auto;"> Habilitar presentaciones para este producto
-              </label>
-              <div style="display:flex; align-items:center; gap:10px; margin-top:6px;">
-                <button type="button" id="edit-prod-packs-toggle" style="height:28px; border:none; border-radius:8px; background:#e2e8f0; color:#0f172a; cursor:pointer; font-weight:700; padding:0 10px;" disabled>Ver/Editar</button>
-                <div id="edit-prod-packs-summary" style="font-size:12px; color:#64748b; display:none;"></div>
-              </div>
-              <div id="edit-prod-packs-panel" style="display:none; margin-top:10px;">
-                <div id="edit-prod-packs" style="display:flex; flex-direction:column; gap:8px;"></div>
-                <button type="button" id="edit-prod-add-pack" style="height:34px; border:none; border-radius:8px; background:#4a6fa5; color:#fff; cursor:pointer; font-weight:700; width:fit-content; padding:0 12px;">Agregar presentación</button>
-                <small>El stock se descuenta por unidades reales: cantidad × (unidades de la presentación).</small>
-              </div>
-            </div>
-            <div class="edit-form-group">
-              <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                <input type="checkbox" id="edit-prod-addons-enabled" style="width:auto;"> Habilitar adicionales para este producto
-              </label>
-              <div id="edit-prod-addons-config" class="product-addons-panel">
-                <div class="product-addons-meta">
-                  <div>
-                    <label>Título</label>
-                    <input type="text" id="edit-prod-addons-title" placeholder="Adicionales">
+            <details class="pe-section" id="pe-sec-basico" open>
+              <summary>Datos básicos</summary>
+              <div class="pe-section-body">
+                <div class="edit-form-group">
+                  <label>ID del Producto</label>
+                  <input type="text" id="edit-prod-id" disabled style="background:#f5f5f5; color:#777;">
+                </div>
+                <div class="edit-form-group">
+                  <label>Nombre del Producto</label>
+                  <input type="text" id="edit-prod-name" placeholder="Ej: Pizza Napolitana">
+                </div>
+                <div class="edit-form-group">
+                  <label>Descripción / Detalles</label>
+                  <textarea id="edit-prod-details" placeholder="Ingredientes, detalles..."></textarea>
+                </div>
+                <div class="edit-form-group">
+                  <label>URL Imagen</label>
+                  <div style="display:flex; gap:8px;">
+                    <input type="text" id="edit-prod-image" placeholder="Ej: Imagenes/PIZZA.webp" style="flex:1;">
+                    <button id="edit-prod-trigger-upload" type="button" style="background:#4a6fa5; color:white; border:none; padding:0 12px; border-radius:4px; cursor:pointer;">Subir</button>
+                    <input type="file" id="edit-prod-file" accept="image/*" style="display:none;">
                   </div>
-                  <div>
-                    <label>Modo de selección</label>
-                    <select id="edit-prod-addons-mode">
-                      <option value="multiple">Múltiple</option>
-                      <option value="single">Única opción</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label>Mínimo</label>
-                    <input type="number" id="edit-prod-addons-min" min="0" value="0">
-                  </div>
-                  <div>
-                    <label>Máximo</label>
-                    <input type="number" id="edit-prod-addons-max" min="0" value="0">
+                  <div style="margin-top:4px;">
+                     <button id="edit-prod-delete-img-btn" type="button" style="background:#d9534f; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; font-size:12px; display:none;">Eliminar imagen actual</button>
                   </div>
                 </div>
-                <div class="product-addons-options-block">
-                  <div class="product-addons-section-head">
-                    <div>
-                      <h4>Opciones disponibles</h4>
-                      <p>Definí nombre, ID, precio y si permite cantidad variable.</p>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                  <div class="edit-form-group" style="margin-bottom:0;">
+                    <label>Precio ($)</label>
+                    <input type="number" id="edit-prod-price" min="0">
+                  </div>
+                  <div class="edit-form-group" style="margin-bottom:0;">
+                    <label>Stock</label>
+                    <input type="number" id="edit-prod-stock" min="0">
+                  </div>
+                </div>
+                <div class="edit-form-group" style="margin-top:12px; margin-bottom:0;">
+                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input type="checkbox" id="edit-prod-active" style="width:auto;"> Activo (visible en menú)
+                  </label>
+                </div>
+              </div>
+            </details>
+            <details class="pe-section" id="pe-sec-packs">
+              <summary>Presentaciones</summary>
+              <div class="pe-section-body">
+                <div class="edit-form-group" style="margin-bottom:0;">
+                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input type="checkbox" id="edit-prod-packs-enabled" style="width:auto;"> Habilitar presentaciones para este producto
+                  </label>
+                  <div style="display:flex; align-items:center; gap:10px; margin-top:6px;">
+                    <button type="button" id="edit-prod-packs-toggle" style="height:28px; border:none; border-radius:8px; background:#e2e8f0; color:#0f172a; cursor:pointer; font-weight:700; padding:0 10px;" disabled>Ver/Editar</button>
+                    <div id="edit-prod-packs-summary" style="font-size:12px; color:#64748b; display:none;"></div>
+                  </div>
+                  <div id="edit-prod-packs-panel" style="display:none; margin-top:10px;">
+                    <div id="edit-prod-packs" style="display:flex; flex-direction:column; gap:8px;"></div>
+                    <button type="button" id="edit-prod-add-pack" style="height:34px; border:none; border-radius:8px; background:#4a6fa5; color:#fff; cursor:pointer; font-weight:700; width:fit-content; padding:0 12px;">Agregar presentación</button>
+                    <small>El stock se descuenta por unidades reales: cantidad × (unidades de la presentación).</small>
+                  </div>
+                </div>
+              </div>
+            </details>
+            <details class="pe-section" id="pe-sec-addons">
+              <summary>Adicionales</summary>
+              <div class="pe-section-body">
+                <div class="edit-form-group" style="margin-bottom:0;">
+                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input type="checkbox" id="edit-prod-addons-enabled" style="width:auto;"> Habilitar adicionales para este producto
+                  </label>
+                  <div id="edit-prod-addons-config" class="product-addons-panel">
+                    <div class="product-addons-meta">
+                      <div>
+                        <label>Título</label>
+                        <input type="text" id="edit-prod-addons-title" placeholder="Adicionales">
+                      </div>
+                      <div>
+                        <label>Modo de selección</label>
+                        <select id="edit-prod-addons-mode">
+                          <option value="multiple">Múltiple</option>
+                          <option value="single">Única opción</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label>Mínimo</label>
+                        <input type="number" id="edit-prod-addons-min" min="0" value="0">
+                      </div>
+                      <div>
+                        <label>Máximo</label>
+                        <input type="number" id="edit-prod-addons-max" min="0" value="0">
+                      </div>
                     </div>
+                    <div class="product-addons-options-block">
+                      <div class="product-addons-section-head">
+                        <div>
+                          <h4>Opciones disponibles</h4>
+                          <p>Definí nombre, ID, precio y si permite cantidad variable.</p>
+                        </div>
+                      </div>
+                      <div id="edit-prod-addons-options" class="product-addons-list"></div>
+                      <button type="button" id="edit-prod-addons-add-option" class="product-addons-cta">Agregar adicional</button>
+                    </div>
+                    <small class="product-addons-help">Queda guardado dentro del producto y luego se puede migrar a catúlogo reutilizable sin rehacer la UI.</small>
                   </div>
-                  <div id="edit-prod-addons-options" class="product-addons-list"></div>
-                  <button type="button" id="edit-prod-addons-add-option" class="product-addons-cta">Agregar adicional</button>
                 </div>
-                <small class="product-addons-help">Queda guardado dentro del producto y luego se puede migrar a catúlogo reutilizable sin rehacer la UI.</small>
               </div>
-            </div>
-            <div class="edit-form-group">
-              <label>Posición en la categoría</label>
-              <input type="number" id="edit-prod-position" min="1" placeholder="1">
-              <small>Si el producto tiene varias categorías, se usa la primera seleccionada para el orden.</small>
-            </div>
-            <div class="edit-form-group">
-              <label>Sección en Carta Online</label>
-              <select id="edit-prod-section" style="width:100%; padding:8px;">
-                <option value="">-- Sin asignar --</option>
-                <option value="featured">Platos destacados</option>
-                <option value="main">Menú principal</option>
-                <option value="interest">Recomendados por interés</option>
-              </select>
-            </div>
-            <div class="edit-form-group">
-              <label>Etiqueta de interés (requerida si es "Recomendados por interés")</label>
-              <select id="edit-prod-interest" style="width:100%; padding:8px;">
-                <option value="">Sin etiqueta</option>
-                <option value="2x1">2x1</option>
-                <option value="entradas_rapidas">Entradas rápidas</option>
-                <option value="promocion">Promoción</option>
-                <option value="oferta">Oferta</option>
-                <option value="especialidad">Especialidad</option>
-                <option value="combos">Combos</option>
-              </select>
-            </div>
-            <div class="edit-form-group">
-              <label>Categorías de filtro (menú principal)</label>
-              <select id="edit-prod-food-cats" multiple style="width:100%; padding:8px;">
-                <option value="sandwich">Sándwich</option>
-                <option value="pizzas">Pizzas</option>
-                <option value="comen-dos">Comen dos</option>
-                <option value="al-plato">Al plato</option>
-                <option value="bebidas">Bebidas</option>
-                <option value="cocteles">Cocteles</option>
-                <option value="postres">Postres</option>
-              </select>
-              <small>Usado para los filtros de la carta online.</small>
-            </div>
-            <div class="edit-form-group">
-              <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                <input type="checkbox" id="edit-prod-mixable" style="width:auto;"> Permitir como mitad en Pizza Mixta
-              </label>
-              <small>Marcá esta opción en las pizzas que sí se pueden combinar.</small>
-            </div>
-            <div class="edit-form-group">
-              <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                <input type="checkbox" id="edit-prod-mix-builder" style="width:auto;"> Este producto se arma como Pizza Mixta
-              </label>
-              <div id="edit-prod-mix-config" style="display:none; margin-top:10px;">
-                <label>Categoría de origen de las mitades</label>
-                <select id="edit-prod-mix-source-cat" style="width:100%; padding:8px;">
-                  <option value="pizzas">Pizzas</option>
-                  <option value="sandwich">Sándwich</option>
-                  <option value="comen-dos">Comen dos</option>
-                  <option value="al-plato">Al plato</option>
-                  <option value="bebidas">Bebidas</option>
-                  <option value="cocteles">Cocteles</option>
-                  <option value="postres">Postres</option>
-                </select>
-                <small>Toma dos mitades de esa categoría y calcula el precio como 50% + 50%.</small>
+            </details>
+            <details class="pe-section" id="pe-sec-carta">
+              <summary>Carta Online y categorías</summary>
+              <div class="pe-section-body">
+                <div class="edit-form-group">
+                  <label>Sección en Carta Online</label>
+                  <select id="edit-prod-section" style="width:100%; padding:8px;">
+                    <option value="">-- Sin asignar --</option>
+                    <option value="featured">Platos destacados</option>
+                    <option value="main">Menú principal</option>
+                    <option value="interest">Recomendados por interés</option>
+                  </select>
+                </div>
+                <div class="edit-form-group">
+                  <label>Etiqueta de interés (requerida si es "Recomendados por interés")</label>
+                  <select id="edit-prod-interest" style="width:100%; padding:8px;">
+                    <option value="">Sin etiqueta</option>
+                    <option value="2x1">2x1</option>
+                    <option value="entradas_rapidas">Entradas rápidas</option>
+                    <option value="promocion">Promoción</option>
+                    <option value="oferta">Oferta</option>
+                    <option value="especialidad">Especialidad</option>
+                    <option value="combos">Combos</option>
+                  </select>
+                </div>
+                <div class="edit-form-group">
+                  <label>Categorías de filtro (menú principal)</label>
+                  <select id="edit-prod-food-cats" multiple style="width:100%; padding:8px;">
+                    <option value="sandwich">Sándwich</option>
+                    <option value="pizzas">Pizzas</option>
+                    <option value="comen-dos">Comen dos</option>
+                    <option value="al-plato">Al plato</option>
+                    <option value="bebidas">Bebidas</option>
+                    <option value="cocteles">Cocteles</option>
+                    <option value="postres">Postres</option>
+                  </select>
+                  <small>Usado para los filtros de la carta online.</small>
+                </div>
+                <div class="edit-form-group" style="margin-bottom:0;">
+                  <label>Posición en la categoría</label>
+                  <input type="number" id="edit-prod-position" min="1" placeholder="1">
+                  <small>Si el producto tiene varias categorías, se usa la primera seleccionada para el orden.</small>
+                </div>
               </div>
-            </div>
-            <div class="edit-form-group">
-              <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                <input type="checkbox" id="edit-prod-active" style="width:auto;"> Activo (visible en menú)
-              </label>
-            </div>
+            </details>
+            <details class="pe-section" id="pe-sec-mix">
+              <summary>Pizza Mixta</summary>
+              <div class="pe-section-body">
+                <div class="edit-form-group">
+                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input type="checkbox" id="edit-prod-mixable" style="width:auto;"> Permitir como mitad en Pizza Mixta
+                  </label>
+                  <small>Marcá esta opción en las pizzas que sí se pueden combinar.</small>
+                </div>
+                <div class="edit-form-group" style="margin-bottom:0;">
+                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input type="checkbox" id="edit-prod-mix-builder" style="width:auto;"> Este producto se arma como Pizza Mixta
+                  </label>
+                  <div id="edit-prod-mix-config" style="display:none; margin-top:10px;">
+                    <label>Categoría de origen de las mitades</label>
+                    <select id="edit-prod-mix-source-cat" style="width:100%; padding:8px;">
+                      <option value="pizzas">Pizzas</option>
+                      <option value="sandwich">Sándwich</option>
+                      <option value="comen-dos">Comen dos</option>
+                      <option value="al-plato">Al plato</option>
+                      <option value="bebidas">Bebidas</option>
+                      <option value="cocteles">Cocteles</option>
+                      <option value="postres">Postres</option>
+                    </select>
+                    <small>Toma dos mitades de esa categoría y calcula el precio como 50% + 50%.</small>
+                  </div>
+                </div>
+              </div>
+            </details>
 
-            <div style="margin-top:18px; padding-top:16px; border-top:2px dashed #e2e8f0;">
-              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-                <h4 style="margin:0; font-size:15px; color:#0f172a;">Costos y Margen</h4>
-                <span class="small" id="edit-prod-cost-mode-badge" style="background:#eef2ff; color:#3730a3; padding:3px 8px; border-radius:999px; font-weight:700;">Costo Fijo</span>
-              </div>
+            <details class="pe-section" id="pe-sec-costos">
+              <summary>Costos y Margen <span class="small" id="edit-prod-cost-mode-badge" style="background:#eef2ff; color:#3730a3; padding:3px 8px; border-radius:999px; font-weight:700; font-size:11px;">Costo Fijo</span></summary>
+              <div class="pe-section-body">
               <div class="edit-form-group">
                 <label>Costo Unitario ($)
                   <span class="small" style="color:#64748b; font-weight:400;">· lo que realmente te cuesta producir o comprar</span>
@@ -5667,7 +5772,8 @@
                   <div>Costo / porción: <b id="edit-prod-recipe-unit" style="color:#1d4ed8;">$0</b></div>
                 </div>
               </div>
-            </div>
+              </div>
+            </details>
 
             <div class="small" style="color:#666; margin-top:8px;" id="edit-prod-last-mod"></div>
           </div>
@@ -8253,6 +8359,7 @@
       prodEditStock.value = product.stock;
       if (prodEditPosition) prodEditPosition.value = product.position || '';
       prodEditActive.checked = !!product.active;
+      updateProdStatusPill();
       prodEditLastMod.textContent = product.last_modified ? 'última modificación: ' + formatARDate(product.last_modified) : 'Sin modificaciones recientes';
       const _lazyCostPrice = prodEditCostPrice || document.getElementById('edit-prod-cost-price');
       const _lazyMarginPct = prodEditMarginPct || document.getElementById('edit-prod-margin-percent');
@@ -8402,11 +8509,21 @@
       }
     }
 
+    function updateProdStatusPill() {
+      const pill = document.getElementById('edit-prod-status-pill');
+      if (!pill) return;
+      const on = !!(prodEditActive && prodEditActive.checked);
+      pill.textContent = on ? 'Activo' : 'Inactivo';
+      pill.classList.toggle('status-listo', on);
+      pill.classList.toggle('status-pendiente', !on);
+    }
+
     // Live Preview Listeners
     if (prodEditName) prodEditName.addEventListener('input', updatePreview);
     if (prodEditDetails) prodEditDetails.addEventListener('input', updatePreview);
     if (prodEditPrice) prodEditPrice.addEventListener('input', updatePreview);
     if (prodEditImage) prodEditImage.addEventListener('input', updatePreview);
+    if (prodEditActive) prodEditActive.addEventListener('change', updateProdStatusPill);
     if (prodEditSection) prodEditSection.addEventListener('change', () => {});
     if (prodEditMixBuilder) prodEditMixBuilder.addEventListener('change', () => syncMixBuilderConfig(prodEditMixBuilder, prodEditMixConfig, prodEditMixSourceCat));
     bindAdminPacksConfigUI({ enabled: prodEditPacksEnabled, panel: prodEditPacksPanel, toggle: prodEditPacksToggle, summary: prodEditPacksSummary, container: prodEditPacks });
@@ -9596,6 +9713,11 @@
     const invExportInventoryBtn = document.getElementById('inv-export-inventory-xlsx');
     const invCategoryFilterSelect = document.getElementById('inv-category-filter');
     const invTbody = document.getElementById('inventory-tbody');
+    const invSearchInput = document.getElementById('inv-search');
+    const invStatusFilterSelect = document.getElementById('inv-status-filter');
+    const invStockFilterSelect = document.getElementById('inv-stock-filter');
+    const invKpisEl = document.getElementById('inv-kpis');
+    const invPaginationEl = document.getElementById('inv-pagination');
     const ordersHistoryGroup = document.getElementById('orders-history-group');
     const deliveredSummaryEl = document.querySelector('#delivered-box > summary');
     const canceledSummaryEl = document.querySelector('#canceled-box > summary');
@@ -9644,6 +9766,15 @@
     let lastXlsxImportPreview = null;
     let invAllItemsCache = [];
     let invCategoryFilterValue = '';
+    let invSearchValue = '';
+    let invStatusFilterValue = '';
+    let invStockFilterValue = '';
+    let invCostFilter = '';
+    let invSortKey = '';
+    let invSortDir = 'asc';
+    let invPage = 1;
+    let invPageSize = 25;
+    const INV_LOW_STOCK = 5;
     (function(){
       const today = (new Date()).toISOString().slice(0,10);
       const y = new Date(); y.setDate(y.getDate()-1);
@@ -16583,6 +16714,8 @@
       await loadAdminMainMenuCategories();
       const itemsAll = sortProductsForMainMenuDisplay(await fetchProducts(true));
       invAllItemsCache = itemsAll;
+
+      // Rellenar selector de categorías (sin perder la selección actual)
       if (invCategoryFilterSelect) {
         const prev = String(invCategoryFilterValue || invCategoryFilterSelect.value || '');
         const seen = new Set();
@@ -16605,104 +16738,104 @@
         invCategoryFilterSelect.value = nextOptions.includes(prev) ? prev : '';
         invCategoryFilterValue = invCategoryFilterSelect.value;
       }
-      const applyFilter = (list) => {
-        const f = String(invCategoryFilterValue || '').trim();
-        if (!f) return list;
-        return list.filter(p => String(buildProductOrderMeta(p).label || 'Sin categoría').trim() === f);
-      };
-      const items = applyFilter(itemsAll);
-      invTbody.innerHTML = '';
-      const imobile = document.getElementById('inventory-mobile');
-      if (imobile) imobile.innerHTML = '';
-      if (!items.length) {
-        const msg = (itemsAll.length && String(invCategoryFilterValue || '').trim())
-          ? 'Sin productos en esta categoría'
-          : 'Sin productos';
-        const tr = document.createElement('tr');
-        tr.innerHTML = `<td colspan="8" class="small">${escapeAdminHtml(msg)}</td>`;
-        invTbody.appendChild(tr);
-        if (imobile) imobile.innerHTML = `<div class="small">${escapeAdminHtml(msg)}</div>`;
-        return;
-      }
-      for (const p of items) {
-        const orderMeta = buildProductOrderMeta(p);
-        const orderText = orderMeta.position > 0 ? `${orderMeta.position}` : '-';
-        const safeOrderLabel = escapeAdminHtml(orderMeta.label);
-        const tr = document.createElement('tr');
-        const safeProductName = escapeAdminHtml(p.name);
-        const safeDetails = escapeAdminHtml(p.details || '-');
-        tr.innerHTML = `
-          <td>${p.id}</td>
-          <td>${safeProductName}</td>
-          <td><div class="small" style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${safeDetails}</div></td>
-          <td><div>${orderText}</div><div class="small">${safeOrderLabel}</div></td>
-          <td>$${p.price}</td>
-          <td>${p.stock}</td>
-          <td>${p.active ? '<span class="status-badge status-listo">Activo</span>' : '<span class="status-badge status-pendiente">Inactivo</span>'}</td>
-          <td>
-            <button class="inv-edit" ${isAuthed ? '' : 'disabled'} style="margin-right: 4px;">Editar</button>
-            <button class="inv-delete" ${isAuthed ? '' : 'disabled'} style="background:#c62828;">Eliminar</button>
-            <div class="inv-modified small" style="font-size:0.7rem; color:#666; margin-top:4px;">${p.last_modified ? 'Mod: ' + formatARDate(p.last_modified) : ''}</div>
-          </td>
-        `;
-        invTbody.appendChild(tr);
-        
-        if (imobile) {
-          const card = document.createElement('div');
-          card.className = 'card';
-          card.innerHTML = `
-            <div class="title">${p.id} · ${p.name}</div>
-            <div class="meta">${p.details||'Sin detalles'}</div>
-            <div class="grid">
-              <div>Orden: ${orderText} · ${safeOrderLabel}</div>
-              <div>Price: $${p.price}</div>
-              <div>Stock: ${p.stock}</div>
-              <div>${p.active ? '<span class="status-badge status-listo">Activo</span>' : '<span class="status-badge status-pendiente">Inactivo</span>'}</div>
-            </div>
-            <div class="actions">
-              <button class="inv-edit" ${isAuthed ? '' : 'disabled'}>Editar</button>
-              <button class="inv-delete" ${isAuthed ? '' : 'disabled'} style="background:#c62828;">Eliminar</button>
-              <div class="inv-modified small" style="font-size:0.7rem; color:#666; margin-top:4px;">${p.last_modified ? 'Mod: ' + formatARDate(p.last_modified) : ''}</div>
-            </div>
-          `;
-          imobile.appendChild(card);
-          
-          const editBtn = card.querySelector('.inv-edit');
-          if (editBtn) {
-            editBtn.addEventListener('click', () => {
-              if (!isAuthed) { alert('Requiere sesión de administrador'); return; }
-              if (typeof openProductEditModal === 'function') {
-                openProductEditModal(p);
-              } else {
-                alert('Error: Modal no cargado. Recargue la página.');
-              }
-            });
-          }
-          const delBtn = card.querySelector('.inv-delete');
-          if (delBtn) {
-            delBtn.addEventListener('click', async () => {
-                if (!isAuthed) { alert('Requiere sesión de administrador'); return; }
-                if (!confirm(`¿Estás seguro de eliminar el producto "${p.name}"?`)) return;
-                try {
-                    const slug = tenantInput.value.trim() || defaultSlug();
-                    const resp = await wFetch(`/api/products/${p.id}?tenant_slug=${slug}`, {
-                        method: 'DELETE',
-                        headers: { 'X-CSRF-Token': csrfToken || '' }
-                    });
-                    if (resp.ok) {
-                        await renderInventory();
-                    } else {
-                        const j = await resp.json();
-                        alert('Error al eliminar: ' + (j.error || 'desconocido'));
-                    }
-                } catch(e) {
-                    alert('Error de conexión al eliminar');
-                }
-            });
-          }
-        }
+      if (invStatusFilterSelect) invStatusFilterSelect.value = invStatusFilterValue;
+      if (invStockFilterSelect) invStockFilterSelect.value = invStockFilterValue;
 
-        const editBtn = tr.querySelector('.inv-edit');
+      const catFilter = String(invCategoryFilterValue || '').trim();
+      const search = String(invSearchValue || '').trim().toLowerCase();
+      const statusFilter = String(invStatusFilterValue || '');
+      const stockFilter = String(invStockFilterValue || '');
+
+      const stockOf = (p) => parseInt(p.stock, 10) || 0;
+      const isNoStock = (p) => stockOf(p) <= 0;
+      const isLowStock = (p) => { const s = stockOf(p); return s > 0 && s <= INV_LOW_STOCK; };
+      const isNoCost = (p) => (parseInt(p.cost_price, 10) || 0) <= 0;
+
+      // Base = filtros de categoría + búsqueda (los KPIs se calculan sobre esta base)
+      const base = itemsAll.filter(p => {
+        if (catFilter && String(buildProductOrderMeta(p).label || 'Sin categoría').trim() !== catFilter) return false;
+        if (search) {
+          const hay = `${p.id} ${p.name} ${p.details || ''}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+
+      const kpis = {
+        total: base.length,
+        active: base.filter(p => !!p.active).length,
+        inactive: base.filter(p => !p.active).length,
+        nocost: base.filter(isNoCost).length,
+        lowstock: base.filter(p => isLowStock(p) || isNoStock(p)).length
+      };
+
+      // Aplicar filtros de estado / stock / costo
+      const filtered = base.filter(p => {
+        if (statusFilter === 'active' && !p.active) return false;
+        if (statusFilter === 'inactive' && p.active) return false;
+        if (stockFilter === 'in' && isNoStock(p)) return false;
+        if (stockFilter === 'out' && !isNoStock(p)) return false;
+        if (stockFilter === 'low' && !(isLowStock(p) || isNoStock(p))) return false;
+        if (invCostFilter === 'nocost' && !isNoCost(p)) return false;
+        return true;
+      });
+
+      // Ordenamiento por columna
+      const sorted = (function (list) {
+        if (!invSortKey) return list.slice();
+        const dir = invSortDir === 'desc' ? -1 : 1;
+        const arr = list.slice();
+        arr.sort((a, b) => {
+          if (invSortKey === 'name') {
+            const av = String(a.name || '').toLowerCase();
+            const bv = String(b.name || '').toLowerCase();
+            if (av === bv) return 0;
+            return av < bv ? -dir : dir;
+          }
+          if (invSortKey === 'active') {
+            const av = a.active ? 1 : 0;
+            const bv = b.active ? 1 : 0;
+            return (av - bv) * dir;
+          }
+          const av = parseInt(a[invSortKey], 10) || 0;
+          const bv = parseInt(b[invSortKey], 10) || 0;
+          if (av === bv) return 0;
+          return av < bv ? -dir : dir;
+        });
+        return arr;
+      })(filtered);
+
+      // Paginación
+      const total = sorted.length;
+      const totalPages = Math.max(1, Math.ceil(total / invPageSize));
+      if (invPage > totalPages) invPage = totalPages;
+      if (invPage < 1) invPage = 1;
+      const start = (invPage - 1) * invPageSize;
+      const pageItems = sorted.slice(start, start + invPageSize);
+
+      // KPIs clickeables
+      if (invKpisEl) {
+        const anyFilter = !!(statusFilter || stockFilter || invCostFilter);
+        const chip = (key, label, num, cls, active) =>
+          `<button type="button" class="inv-kpi${active ? ' is-active' : ''}${cls ? ' ' + cls : ''}" data-inv-kpi="${key}">${escapeAdminHtml(label)} <span class="inv-kpi-num">${num}</span></button>`;
+        invKpisEl.innerHTML = [
+          chip('', 'Total', kpis.total, '', !anyFilter),
+          chip('active', 'Activos', kpis.active, '', statusFilter === 'active'),
+          chip('inactive', 'Inactivos', kpis.inactive, '', statusFilter === 'inactive'),
+          chip('nocost', 'Sin costo', kpis.nocost, kpis.nocost ? 'is-warn' : '', invCostFilter === 'nocost'),
+          chip('lowstock', 'Stock bajo', kpis.lowstock, kpis.lowstock ? 'is-danger' : '', stockFilter === 'low')
+        ].join('');
+      }
+
+      // Indicador de orden en cabeceras
+      document.querySelectorAll('#inventory-box th[data-inv-sort]').forEach(th => {
+        const key = th.getAttribute('data-inv-sort');
+        th.classList.toggle('is-sorted-asc', invSortKey === key && invSortDir === 'asc');
+        th.classList.toggle('is-sorted-desc', invSortKey === key && invSortDir === 'desc');
+      });
+
+      const bindInvActions = (scope, p) => {
+        const editBtn = scope.querySelector('.inv-edit');
         if (editBtn) {
           editBtn.addEventListener('click', () => {
             if (!isAuthed) { alert('Requiere sesión de administrador'); return; }
@@ -16713,29 +16846,114 @@
             }
           });
         }
-        const delBtn = tr.querySelector('.inv-delete');
+        const delBtn = scope.querySelector('.inv-delete');
         if (delBtn) {
           delBtn.addEventListener('click', async () => {
             if (!isAuthed) { alert('Requiere sesión de administrador'); return; }
             if (!confirm(`¿Estás seguro de eliminar el producto "${p.name}"?`)) return;
             try {
-                if (!csrfToken) await fetchCSRF();
-                const slug = tenantInput.value.trim() || defaultSlug();
-                const resp = await wFetch(`/api/products/${p.id}?tenant_slug=${slug}`, {
-                    method: 'DELETE',
-                    headers: { 'X-CSRF-Token': csrfToken || '' }
-                });
-                if (resp.ok) {
-                    await renderInventory();
-                } else {
-                    const j = await resp.json();
-                    alert('Error al eliminar: ' + (j.error || 'desconocido'));
-                }
-            } catch(e) {
-                alert('Error de conexión al eliminar');
+              if (!csrfToken) await fetchCSRF();
+              const slug = tenantInput.value.trim() || defaultSlug();
+              const resp = await wFetch(`/api/products/${p.id}?tenant_slug=${slug}`, {
+                method: 'DELETE',
+                headers: { 'X-CSRF-Token': csrfToken || '' }
+              });
+              if (resp.ok) {
+                await renderInventory();
+              } else {
+                const j = await resp.json();
+                alert('Error al eliminar: ' + (j.error || 'desconocido'));
+              }
+            } catch (e) {
+              alert('Error de conexión al eliminar');
             }
           });
         }
+      };
+
+      invTbody.innerHTML = '';
+      const imobile = document.getElementById('inventory-mobile');
+      if (imobile) imobile.innerHTML = '';
+
+      if (!pageItems.length) {
+        const msg = base.length
+          ? 'Sin productos con los filtros aplicados'
+          : (itemsAll.length ? 'Sin productos en esta categoría' : 'Sin productos');
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td colspan="8" class="small">${escapeAdminHtml(msg)}</td>`;
+        invTbody.appendChild(tr);
+        if (imobile) imobile.innerHTML = `<div class="small">${escapeAdminHtml(msg)}</div>`;
+      }
+
+      for (const p of pageItems) {
+        const orderMeta = buildProductOrderMeta(p);
+        const orderText = orderMeta.position > 0 ? `${orderMeta.position}` : '-';
+        const safeOrderLabel = escapeAdminHtml(orderMeta.label);
+        const tr = document.createElement('tr');
+        const safeProductName = escapeAdminHtml(p.name);
+        const safeDetails = escapeAdminHtml(p.details || '-');
+        const stockVal = parseInt(p.stock, 10) || 0;
+        const stockFlag = stockVal <= 0
+          ? '<span class="inv-flag danger">Sin stock</span>'
+          : (stockVal <= INV_LOW_STOCK ? '<span class="inv-flag warn">Stock bajo</span>' : '');
+        const costFlag = (parseInt(p.cost_price, 10) || 0) <= 0 ? '<span class="inv-flag warn">Sin costo</span>' : '';
+        tr.innerHTML = `
+          <td>${p.id}</td>
+          <td>${safeProductName}</td>
+          <td><div class="small" style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${safeDetails}</div></td>
+          <td><div>${orderText}</div><div class="small">${safeOrderLabel}</div></td>
+          <td>$${p.price}${costFlag}</td>
+          <td>${p.stock}${stockFlag}</td>
+          <td>${p.active ? '<span class="status-badge status-listo">Activo</span>' : '<span class="status-badge status-pendiente">Inactivo</span>'}</td>
+          <td>
+            <button class="inv-edit" ${isAuthed ? '' : 'disabled'} style="margin-right: 4px;">Editar</button>
+            <button class="inv-delete" ${isAuthed ? '' : 'disabled'} style="background:#c62828;">Eliminar</button>
+            <div class="inv-modified small" style="font-size:0.7rem; color:#666; margin-top:4px;">${p.last_modified ? 'Mod: ' + formatARDate(p.last_modified) : ''}</div>
+          </td>
+        `;
+        invTbody.appendChild(tr);
+        bindInvActions(tr, p);
+
+        if (imobile) {
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.innerHTML = `
+            <div class="title">${p.id} · ${p.name}</div>
+            <div class="meta">${p.details||'Sin detalles'}</div>
+            <div class="grid">
+              <div>Orden: ${orderText} · ${safeOrderLabel}</div>
+              <div>Price: $${p.price}${costFlag}</div>
+              <div>Stock: ${p.stock}${stockFlag}</div>
+              <div>${p.active ? '<span class="status-badge status-listo">Activo</span>' : '<span class="status-badge status-pendiente">Inactivo</span>'}</div>
+            </div>
+            <div class="actions">
+              <button class="inv-edit" ${isAuthed ? '' : 'disabled'}>Editar</button>
+              <button class="inv-delete" ${isAuthed ? '' : 'disabled'} style="background:#c62828;">Eliminar</button>
+              <div class="inv-modified small" style="font-size:0.7rem; color:#666; margin-top:4px;">${p.last_modified ? 'Mod: ' + formatARDate(p.last_modified) : ''}</div>
+            </div>
+          `;
+          imobile.appendChild(card);
+          bindInvActions(card, p);
+        }
+      }
+
+      // Controles de paginación
+      if (invPaginationEl) {
+        const fromIdx = total ? start + 1 : 0;
+        const toIdx = Math.min(start + invPageSize, total);
+        invPaginationEl.innerHTML = `
+          <div class="inv-page-info">Mostrando ${fromIdx}–${toIdx} de ${total}</div>
+          <div class="inv-page-controls">
+            <label class="small" style="display:flex; align-items:center; gap:6px;">Por página
+              <select id="inv-page-size" class="inv-select" style="height:30px;">
+                ${[10, 25, 50, 100].map(n => `<option value="${n}"${n === invPageSize ? ' selected' : ''}>${n}</option>`).join('')}
+              </select>
+            </label>
+            <button type="button" data-inv-page="prev"${invPage <= 1 ? ' disabled' : ''}>‹ Anterior</button>
+            <span class="inv-page-info">Página ${invPage} de ${totalPages}</span>
+            <button type="button" data-inv-page="next"${invPage >= totalPages ? ' disabled' : ''}>Siguiente ›</button>
+          </div>
+        `;
       }
     }
 
@@ -20030,9 +20248,87 @@
     if (invCategoryFilterSelect) {
       invCategoryFilterSelect.addEventListener('change', async () => {
         invCategoryFilterValue = invCategoryFilterSelect.value;
+        invPage = 1;
         try { await renderInventory(); } catch (_) { alert('No se pudo cargar inventario'); }
       });
     }
+    const invResetAndRender = async () => {
+      invPage = 1;
+      try { await renderInventory(); } catch (_) { alert('No se pudo cargar inventario'); }
+    };
+    if (invSearchInput) {
+      let invSearchTimer = null;
+      invSearchInput.addEventListener('input', () => {
+        invSearchValue = invSearchInput.value || '';
+        if (invSearchTimer) clearTimeout(invSearchTimer);
+        invSearchTimer = setTimeout(() => { invResetAndRender(); }, 250);
+      });
+    }
+    if (invStatusFilterSelect) {
+      invStatusFilterSelect.addEventListener('change', () => {
+        invStatusFilterValue = invStatusFilterSelect.value || '';
+        invResetAndRender();
+      });
+    }
+    if (invStockFilterSelect) {
+      invStockFilterSelect.addEventListener('change', () => {
+        invStockFilterValue = invStockFilterSelect.value || '';
+        invResetAndRender();
+      });
+    }
+    if (invKpisEl) {
+      invKpisEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-inv-kpi]');
+        if (!btn) return;
+        const k = btn.getAttribute('data-inv-kpi') || '';
+        if (k === '') {
+          invStatusFilterValue = ''; invStockFilterValue = ''; invCostFilter = '';
+        } else if (k === 'active') {
+          invStatusFilterValue = invStatusFilterValue === 'active' ? '' : 'active';
+          invStockFilterValue = ''; invCostFilter = '';
+        } else if (k === 'inactive') {
+          invStatusFilterValue = invStatusFilterValue === 'inactive' ? '' : 'inactive';
+          invStockFilterValue = ''; invCostFilter = '';
+        } else if (k === 'nocost') {
+          invCostFilter = invCostFilter === 'nocost' ? '' : 'nocost';
+        } else if (k === 'lowstock') {
+          invStockFilterValue = invStockFilterValue === 'low' ? '' : 'low';
+        }
+        if (invStatusFilterSelect) invStatusFilterSelect.value = invStatusFilterValue;
+        if (invStockFilterSelect) invStockFilterSelect.value = invStockFilterValue;
+        invResetAndRender();
+      });
+    }
+    if (invPaginationEl) {
+      invPaginationEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-inv-page]');
+        if (!btn || btn.disabled) return;
+        const dir = btn.getAttribute('data-inv-page');
+        if (dir === 'prev' && invPage > 1) invPage--;
+        else if (dir === 'next') invPage++;
+        else return;
+        try { renderInventory(); } catch (_) {}
+      });
+      invPaginationEl.addEventListener('change', (e) => {
+        if (e.target && e.target.id === 'inv-page-size') {
+          invPageSize = parseInt(e.target.value, 10) || 25;
+          invResetAndRender();
+        }
+      });
+    }
+    document.querySelectorAll('#inventory-box th[data-inv-sort]').forEach(th => {
+      th.addEventListener('click', () => {
+        const key = th.getAttribute('data-inv-sort');
+        if (invSortKey === key) {
+          invSortDir = invSortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          invSortKey = key;
+          invSortDir = 'asc';
+        }
+        invPage = 1;
+        try { renderInventory(); } catch (_) {}
+      });
+    });
     if (invDownloadTemplateBtn) {
       invDownloadTemplateBtn.addEventListener('click', () => {
         if (!isAuthed) { alert('Requiere sesión de administrador'); return; }
@@ -28331,6 +28627,9 @@
     </div>
     <div class="kds-modal-body">
       <div class="create-form">
+        <details class="pe-section" id="pc-sec-basico" open>
+          <summary>Datos básicos</summary>
+          <div class="pe-section-body">
         <div class="edit-form-group">
           <label for="create-prod-id">ID Producto (Único)</label>
           <input type="text" id="create-prod-id" placeholder="Ej: pizza-napolitana">
@@ -28353,6 +28652,17 @@
             <input type="number" id="create-prod-stock" placeholder="0">
           </div>
         </div>
+          <div class="edit-form-group">
+            <label for="create-prod-file">Imagen del Producto</label>
+            <input type="file" id="create-prod-file" accept="image/*">
+            <input type="hidden" id="create-prod-image-url">
+            <small id="create-prod-upload-status" style="color:#2563eb; font-weight:700;"></small>
+          </div>
+          </div>
+        </details>
+        <details class="pe-section" id="pc-sec-packs">
+          <summary>Presentaciones</summary>
+          <div class="pe-section-body">
         <div class="edit-form-group">
           <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
             <input type="checkbox" id="create-prod-packs-enabled" style="width:auto;"> Habilitar presentaciones para este producto
@@ -28367,6 +28677,11 @@
             <small>Si configurás presentaciones, el cliente elige una y el stock se descuenta por unidades reales.</small>
           </div>
         </div>
+          </div>
+        </details>
+        <details class="pe-section" id="pc-sec-addons">
+          <summary>Adicionales</summary>
+          <div class="pe-section-body">
         <div class="edit-form-group">
           <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
             <input type="checkbox" id="create-prod-addons-enabled" style="width:auto;"> Habilitar adicionales para este producto
@@ -28406,11 +28721,11 @@
             <small class="product-addons-help">Primero queda configurado por producto; más adelante se puede migrar a catúlogo centralizado.</small>
           </div>
         </div>
-        <div class="edit-form-group">
-          <label for="create-prod-position">Posición en la categoría</label>
-          <input type="number" id="create-prod-position" min="1" placeholder="Vacío = al final">
-          <small>Si el producto tiene varias categorías, se usa la primera seleccionada para definir el orden.</small>
-        </div>
+          </div>
+        </details>
+        <details class="pe-section" id="pc-sec-carta">
+          <summary>Carta Online y categorías</summary>
+          <div class="pe-section-body">
         <div class="edit-form-group">
           <label for="create-prod-section">Sección en Carta Online</label>
           <select id="create-prod-section">
@@ -28418,6 +28733,18 @@
             <option value="featured">Platos destacados</option>
             <option value="main">Menú principal</option>
             <option value="interest">Recomendados por interés</option>
+          </select>
+        </div>
+        <div class="edit-form-group">
+          <label for="create-prod-interest">Etiqueta de interés (requerida si es "Recomendados por interés")</label>
+          <select id="create-prod-interest">
+            <option value="">Sin etiqueta</option>
+            <option value="2x1">2x1</option>
+            <option value="entradas_rapidas">Entradas rápidas</option>
+            <option value="promocion">Promoción</option>
+            <option value="oferta">Oferta</option>
+            <option value="especialidad">Especialidad</option>
+            <option value="combos">Combos</option>
           </select>
         </div>
         <div class="edit-form-group">
@@ -28433,6 +28760,16 @@
           </select>
           <small>Usado para los filtros de la carta online.</small>
         </div>
+        <div class="edit-form-group">
+          <label for="create-prod-position">Posición en la categoría</label>
+          <input type="number" id="create-prod-position" min="1" placeholder="Vacío = al final">
+          <small>Si el producto tiene varias categorías, se usa la primera seleccionada para definir el orden.</small>
+        </div>
+          </div>
+        </details>
+        <details class="pe-section" id="pc-sec-mix">
+          <summary>Pizza Mixta</summary>
+          <div class="pe-section-body">
         <div class="edit-form-group">
           <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
             <input type="checkbox" id="create-prod-mixable" style="width:auto;"> Permitir como mitad en Pizza Mixta
@@ -28457,24 +28794,11 @@
             <small>Toma dos mitades de esa categoría y calcula el precio como 50% + 50%.</small>
           </div>
         </div>
-        <div class="edit-form-group">
-          <label for="create-prod-interest">Etiqueta de interés (requerida si es "Recomendados por interés")</label>
-          <select id="create-prod-interest">
-            <option value="">Sin etiqueta</option>
-            <option value="2x1">2x1</option>
-            <option value="entradas_rapidas">Entradas rápidas</option>
-            <option value="promocion">Promoción</option>
-            <option value="oferta">Oferta</option>
-            <option value="especialidad">Especialidad</option>
-            <option value="combos">Combos</option>
-          </select>
-        </div>
-
-        <div style="margin-top:18px; padding-top:16px; border-top:2px dashed #e2e8f0;">
-          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-            <h4 style="margin:0; font-size:15px; color:#0f172a;">Costos y Margen</h4>
-            <span class="small" id="create-prod-cost-mode-badge" style="background:#eef2ff; color:#3730a3; padding:3px 8px; border-radius:999px; font-weight:700;">Costo Fijo</span>
           </div>
+        </details>
+        <details class="pe-section" id="pc-sec-costos">
+          <summary>Costos y Margen <span class="small" id="create-prod-cost-mode-badge" style="background:#eef2ff; color:#3730a3; padding:3px 8px; border-radius:999px; font-weight:700; font-size:11px;">Costo Fijo</span></summary>
+          <div class="pe-section-body">
           <div class="edit-form-group">
             <label>Costo Unitario ($)
               <span class="small" style="color:#64748b; font-weight:400;">· lo que realmente te cuesta producir o comprar</span>
@@ -28547,14 +28871,8 @@
               <div>Costo / porción: <b id="create-prod-recipe-unit" style="color:#1d4ed8;">$0</b></div>
             </div>
           </div>
-        </div>
-
-        <div class="edit-form-group">
-          <label for="create-prod-file">Imagen del Producto</label>
-          <input type="file" id="create-prod-file" accept="image/*">
-          <input type="hidden" id="create-prod-image-url">
-          <small id="create-prod-upload-status" style="color:#2563eb; font-weight:700;"></small>
-        </div>
+          </div>
+        </details>
       </div>
       <div class="create-preview">
         <div class="small" style="font-weight:900; color:#0f172a; margin-bottom:8px;">Vista previa</div>
