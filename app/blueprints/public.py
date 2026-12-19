@@ -127,8 +127,6 @@ def _absolutize_public_asset(url):
         'config/',
         'theme-loader.js',
         'media-loader.js',
-        'image-loader.js',
-        'lazy-phase1.js',
         'carousel.js',
         'admin.html',
         'adminmaster.html',

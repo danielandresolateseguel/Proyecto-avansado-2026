@@ -190,6 +190,17 @@
     .section-actions-bar { width: 100%; }
     .section-actions-main { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; }
     .section-actions-main .small { min-width: 0; overflow-wrap: anywhere; }
+    /* Carta Online: barra de acciones ordenada y sobria */
+    .carta-toolbar { margin: 8px 0; flex-wrap: wrap; justify-content: space-between; }
+    .carta-toolbar .section-actions-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .carta-toolbar .carta-btn { border: 1px solid var(--kds-border); background: #fff; color: var(--kds-accent); padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; line-height: 1.2; }
+    .carta-toolbar .carta-btn:hover { background: #f0f3f8; }
+    .carta-toolbar .carta-btn--create { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .carta-toolbar .carta-btn--create:hover { background: #1d4ed8; }
+    .carta-toolbar .carta-btn--view { background: #0f766e; border-color: #0f766e; color: #fff; }
+    .carta-toolbar .carta-btn--view:hover { background: #0d5f57; }
+    .carta-toolbar .carta-divider { width: 1px; align-self: stretch; min-height: 26px; background: var(--kds-border); margin: 0 2px; }
+    @media (max-width: 960px) { .carta-toolbar .carta-divider { display: none; } }
     .mobile-close-btn {
       display: inline-flex;
       align-items: center;
@@ -1271,7 +1282,7 @@
     .history-table { width: 100%; border-collapse: collapse; }
     .history-table th, .history-table td { border: 1px solid var(--kds-border); padding: 6px 8px; font-size: 12px; }
     .history-mobile { display: none; }
-    .delivered-mobile, .canceled-mobile, .inventory-mobile, .archived-mobile { display:none; }
+    .delivered-mobile, .canceled-mobile, .inventory-mobile, .archived-mobile, .carousel-mobile { display:none; }
     #orders-mobile { display: none; }
       @media (max-width: 960px) {
       #orders-table { display: none; }
@@ -1292,6 +1303,8 @@
       #inventory-box .inventory-mobile { display:grid; grid-template-columns: 1fr; gap:8px; }
       #archived-box table { display:none; }
       #archived-box .archived-mobile { display:grid; grid-template-columns: 1fr; gap:8px; }
+      #carousel-box table { display:none; }
+      #carousel-box .carousel-mobile { display:grid; grid-template-columns: 1fr; gap:8px; }
       .card { background:#fff; border:1px solid var(--kds-border); border-radius:12px; padding:10px; box-shadow:0 2px 8px rgba(0,0,0,0.05); display:grid; grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; gap:8px; align-items:flex-start; }
       .card .card-content { grid-column: 1; grid-row: 1; }
       .card .title { font-weight:700; color:#425b76; margin-bottom:4px; }
@@ -4889,17 +4902,16 @@
 
     <details class="carousel module-panel" id="carousel-box">
       <summary>Carta Online</summary>
-      <div class="actions section-actions-bar" style="margin:8px 0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <div class="section-actions-main" style="display:flex; align-items:center; gap:8px;">
-          <button id="car-create-btn" style="background-color:#4caf50; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">+ Nuevo Slide</button>
-          <button id="car-reload">Recargar</button>
-          <button id="header-config-open" style="background-color:#2196F3; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">Cabecera</button>
-          <button id="promotions-config-open" style="background-color:#8b5cf6; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">Promociones</button>
-          <button id="footer-config-open" style="background-color:#795548; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">Pie de página</button>
-          <button id="whatsapp-config-btn" title="Configuración de WhatsApp" style="background:#25D366; color:#fff; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">
-            WhatsApp
-          </button>
-          <button id="btn-view-carta" style="background:#009688; color:#fff; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">Ver Carta Online</button>
+      <div class="actions section-actions-bar carta-toolbar">
+        <div class="section-actions-main">
+          <button id="car-create-btn" class="carta-btn carta-btn--create">+ Nuevo Slide</button>
+          <button id="car-reload" class="carta-btn">Recargar</button>
+          <span class="carta-divider" aria-hidden="true"></span>
+          <button id="header-config-open" class="carta-btn">Cabecera</button>
+          <button id="promotions-config-open" class="carta-btn">Promociones</button>
+          <button id="footer-config-open" class="carta-btn">Pie de página</button>
+          <button id="whatsapp-config-btn" class="carta-btn" title="Configuración de WhatsApp">WhatsApp</button>
+          <button id="btn-view-carta" class="carta-btn carta-btn--view">Ver Carta Online</button>
         </div>
         <button id="close-carousel-box" class="mobile-close-btn" style="background-color:#f44336; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">Cerrar lista</button>
       </div>
